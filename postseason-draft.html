@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OB Memorial | Postseason Draft Sheet</title>
+<style>
+:root{--ink:#181818;--paper:#f7f3e8;--card:#fff;--line:#ddd7cb;--accent:#7a1705;--muted:#68625a;--green:#266448}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 Arial,Helvetica,sans-serif}header{background:#f8f5ee;border-bottom:5px solid var(--accent)}header img{display:block;width:100%;max-width:2048px;margin:auto}nav{background:var(--accent);text-align:center;padding:12px}nav a{color:white;text-decoration:none;font-weight:bold}main{max-width:1080px;padding:24px 16px 48px;margin:auto}h1,h2{font-family:Georgia,'Times New Roman',serif;margin:0;color:var(--ink)}h1{font-size:clamp(26px,5vw,40px);letter-spacing:-.6px}h2{font-size:23px}p{margin:8px 0}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:18px;box-shadow:0 2px 8px #0000000a}.muted{color:var(--muted);font-size:14px}.notice{border-left:4px solid var(--accent);padding:10px 14px;background:#fff7e7;border-radius:5px;font-size:14px;margin-top:14px}.progress{display:flex;justify-content:space-between;gap:12px;align-items:center;font-weight:bold;margin:18px 0 7px}.bar{height:7px;border-radius:8px;background:#eee8df;overflow:hidden}.bar span{display:block;height:100%;background:var(--accent);transition:width .15s}.tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:18px 0}.tabs button{min-height:58px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;font-weight:bold;font-size:14px;padding:5px;cursor:pointer;white-space:normal}.tabs button span{display:block;font-size:12px;font-weight:normal;margin-top:3px;color:var(--muted)}.tabs button[aria-current=true]{background:var(--accent);color:white;border-color:var(--accent)}.tabs button[aria-current=true] span{color:#fff2e9}.tabs button[data-complete=true]:not([aria-current=true]){border-color:var(--green);color:var(--green)}.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;margin-top:18px}.panel{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}.panelhead{padding:13px 14px;background:#faf8f3;border-bottom:1px solid var(--line)}.panelhead h3{margin:0;font-size:16px}.panelhead p{margin:4px 0 0}.searchwrap{padding:10px 12px;border-bottom:1px solid var(--line)}input,select{font:inherit;border:1px solid #aaa39a;border-radius:7px;padding:10px;background:#fff;color:var(--ink);min-width:0}input{width:100%}button,input,select,a{touch-action:manipulation}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #bd7333;outline-offset:2px}.list{max-height:385px;overflow:auto;overscroll-behavior:contain;padding:0 10px}.list li{list-style:none;border-bottom:1px solid #ece8e1;display:flex;align-items:center;gap:8px;padding:7px 0;min-height:52px}.list li:last-child{border-bottom:0}.name{flex:1;min-width:0;overflow-wrap:anywhere}.team{display:block;font-size:12px;color:var(--muted)}.rank{background:#f1eadf;min-width:30px;height:30px;display:grid;place-items:center;border-radius:5px;font-weight:bold;font-size:14px}.action,.btn,.move{border:1px solid var(--line);font:inherit;cursor:pointer;font-weight:bold;color:var(--accent);background:#fff;border-radius:7px;min-height:44px;padding:8px 12px}.action:hover,.btn.secondary:hover{background:#f7ede7}.add{border:0;background:var(--accent);color:white;padding:8px 12px}.remove{min-width:44px;padding:7px;color:#792312}.move{font-size:14px;padding:4px;max-width:74px}.empty{padding:18px 12px;color:var(--muted);font-size:14px}.actions{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:18px}.btn{background:var(--accent);color:white;border:0;min-height:46px}.btn.secondary{background:white;color:var(--accent);border:1px solid var(--line)}button:disabled,select:disabled{opacity:.48;cursor:not-allowed}.error{color:var(--accent);font-size:14px;font-weight:bold}.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:15px}.fields label{font-weight:bold;font-size:14px;display:block;margin-bottom:5px}.review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.review-grid section{border:1px solid var(--line);border-radius:8px;padding:14px}.review-grid h3{margin:0}.review-grid ol{padding-left:25px;margin-bottom:0}.review-grid li{padding:2px 0}footer{text-align:center;color:#ddd;background:#181818;border-top:4px solid var(--accent);padding:22px;font-size:13px}.sr{position:absolute;clip:rect(0,0,0,0);height:1px;width:1px;overflow:hidden;white-space:nowrap}
+@media(max-width:680px){main{padding:14px 10px 32px}.card{padding:15px}.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}.tabs button{min-height:54px}.cols{grid-template-columns:1fr;gap:12px}.list{max-height:280px}.fields,.review-grid{grid-template-columns:1fr}.actions .btn{flex:1}.move{max-width:65px}.panelhead{padding:10px 12px}}
+</style>
+</head>
+<body>
+<header><img src="ob-memorial-header.png" alt="The OB Memorial Fantasy Football Challenge"></header>
+<nav><a href="index.html">Back to OB Memorial</a></nav>
+<main>
+<section class="card">
+<h1>Postseason Draft Sheet</h1>
+<p>Build your draft preferences, starting with your highest priority. Select players once; change the order any time.</p>
+<div class="notice"><strong>Development preview:</strong> The player pool is for testing only. No entries are sent or stored. Use fictional contestant details.</div>
+<div class="progress"><span>Draft sheet progress</span><span id="total">0 / 99</span></div>
+<div class="bar" role="progressbar" aria-label="Draft sheet progress" aria-valuemin="0" aria-valuemax="99" aria-valuenow="0"><span id="fill" style="width:0%"></span></div>
+<div id="tabs" class="tabs" aria-label="Draft sections"></div>
+</section>
+<section id="edit" class="card">
+<h2 id="heading" tabindex="-1"></h2>
+<p id="instructions" class="muted"></p>
+<div class="cols">
+<section class="panel" aria-label="Available choices">
+<div class="panelhead"><h3>Available <span id="available-count"></span></h3><p class="muted">Tap Add in your preferred order.</p></div>
+<div class="searchwrap"><label for="search" class="sr">Search available choices</label><input id="search" type="search" placeholder="Search names" autocomplete="off"></div>
+<ul id="available" class="list"></ul>
+</section>
+<section class="panel" aria-label="Your rankings">
+<div class="panelhead"><h3>Your rankings <span id="chosen-count"></span></h3><p class="muted">Change a rank to move a choice, or remove it.</p></div>
+<ol id="ranked" class="list"></ol>
+</section>
+</div>
+<p id="feedback" aria-live="polite" class="muted"></p>
+<div class="actions"><button id="prev" class="btn secondary" type="button">Previous</button><button id="next" class="btn" type="button">Next section</button></div>
+</section>
+<section class="card" id="reviewcard">
+<h2>Contestant details</h2>
+<div class="fields">
+<div><label for="name">Contestant name (test)</label><input id="name" value="Demo Contestant" maxlength="100" autocomplete="off"></div>
+<div><label for="email">Email address (test)</label><input id="email" type="email" value="demo@example.com" maxlength="254" autocomplete="off"></div>
+</div>
+<p class="muted" id="remaining"></p>
+<button id="review" class="btn" type="button">Review test draft</button>
+<p id="review-error" class="error" role="alert"></p>
+<div id="summary" hidden><h2>Review your draft</h2><p id="summary-person"></p><div class="review-grid" id="summary-groups"></div><p class="notice">Test draft complete. This preview does not submit any information.</p></div>
+</section>
+</main>
+<footer>OB Memorial Fantasy Football Challenge</footer>
+<script>
+'use strict';
+const config=[
+ {key:'slots',short:'Positions',title:'Position draft priority',limit:9,names:['Quarterback','Running Back 1','Running Back 2','Wide Receiver 1','Wide Receiver 2','Wide Receiver 3','Tight End','Kicker','Defense / Special Teams']},
+ {key:'QB',short:'QB',title:'Quarterbacks',limit:10,names:['Josh Allen','Lamar Jackson','Patrick Mahomes','Jalen Hurts','Joe Burrow','Jared Goff','Justin Herbert','Jordan Love','Baker Mayfield','C.J. Stroud','Bo Nix','Sam Darnold','Matthew Stafford','Jayden Daniels']},
+ {key:'RB',short:'RB',title:'Running backs',limit:20,names:['Saquon Barkley','Derrick Henry','Jahmyr Gibbs','Bijan Robinson','James Cook','Josh Jacobs'] ,size:28},
+ {key:'WR',short:'WR',title:'Wide receivers',limit:30,names:["Ja'Marr Chase","Justin Jefferson","CeeDee Lamb","A.J. Brown","Amon-Ra St. Brown","Puka Nacua","Mike Evans","Nico Collins","Terry McLaurin","DeVonta Smith","Jaylen Waddle","DK Metcalf","Garrett Wilson","Tee Higgins"],size:42},
+ {key:'TE',short:'TE',title:'Tight ends',limit:10,names:['Travis Kelce','George Kittle','Sam LaPorta','Trey McBride','Mark Andrews'],size:14},
+ {key:'K',short:'K',title:'Kickers',limit:10,names:[],size:14},
+ {key:'DST',short:'D/ST',title:'Defense / special teams',limit:10,names:[],size:14}
+].map(g=>{const names=[...g.names];while(names.length<(g.size||names.length))names.push('Sample '+g.short+' '+(names.length+1));return {...g,choices:names.map((name,i)=>({id:g.key+'-'+(i+1),name}))}});
+const rankings=Object.fromEntries(config.map(g=>[g.key,[]]));
+const $=id=>document.getElementById(id);
+let active=0, query='';
+const required=config.reduce((sum,g)=>sum+g.limit,0);
+const completed=()=>config.reduce((sum,g)=>sum+rankings[g.key].length,0);
+function node(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e;}
+function btn(label,cls,fn){const e=node('button',cls,label);e.type='button';e.addEventListener('click',fn);return e;}
+function announce(msg){$('feedback').textContent=msg;$('summary').hidden=true;$('review-error').textContent='';}
+function renderTabs(){const el=$('tabs');el.replaceChildren();config.forEach((g,i)=>{const b=btn(g.short,'',()=>switchTo(i));b.setAttribute('aria-current',String(i===active));b.dataset.complete=String(rankings[g.key].length===g.limit);b.append(node('span','',rankings[g.key].length+'/'+g.limit));el.append(b);});}
+function renderProgress(){const n=completed();$('total').textContent=n+' / '+required;$('fill').style.width=(n/required*100)+'%';$('fill').parentElement.setAttribute('aria-valuenow',n);$('remaining').textContent=n===required?'All rankings complete. Review your test draft below.':(required-n)+' more rankings required.';$('next').textContent=active===config.length-1?'Review draft':'Next section';$('prev').disabled=active===0;}
+function render(){const g=config[active],picked=rankings[g.key];$('heading').textContent=g.title;$('instructions').textContent=g.key==='slots'?'Rank all nine roster positions in the order you want them filled.':'Choose your top '+g.limit+' of '+g.choices.length+' available options. Rank 1 is your highest preference.';const avail=g.choices.filter(p=>!picked.includes(p.id));const filtered=avail.filter(p=>p.name.toLowerCase().includes(query.toLowerCase()));$('available-count').textContent='('+avail.length+')';$('chosen-count').textContent='('+picked.length+' / '+g.limit+')';const left=$('available'),right=$('ranked');const leftY=left.scrollTop,rightY=right.scrollTop;left.replaceChildren();right.replaceChildren();
+if(!filtered.length)left.append(node('li','empty',avail.length?'No matching choices.':'All available choices selected.'));
+for(const p of filtered){const li=node('li');li.append(node('span','name',p.name));const add=btn('Add','action add',()=>{if(picked.length>=g.limit||picked.includes(p.id))return;picked.push(p.id);announce(p.name+' added at rank '+picked.length+'.');query='';$('search').value='';render();if(picked.length<g.limit){const next=left.querySelector('button:not(:disabled)');if(next)next.focus({preventScroll:true});}else $('next').focus({preventScroll:true});});add.disabled=picked.length>=g.limit;add.setAttribute('aria-label','Add '+p.name);li.append(add);left.append(li);}
+if(!picked.length)right.append(node('li','empty','No rankings yet. Add your first choice.'));
+picked.forEach((id,i)=>{const p=g.choices.find(c=>c.id===id);const li=node('li');li.append(node('span','rank',String(i+1)),node('span','name',p.name));const move=node('select','move');move.setAttribute('aria-label','Move '+p.name+' to rank');picked.forEach((_,j)=>{const opt=node('option','',String(j+1));opt.value=j;move.append(opt);});move.value=i;move.disabled=picked.length<2;move.addEventListener('change',()=>{const j=Number(move.value);picked.splice(i,1);picked.splice(j,0,id);announce(p.name+' moved to rank '+(j+1)+'.');render();right.children[j]?.querySelector('select')?.focus({preventScroll:true});});const remove=btn('×','action remove',()=>{picked.splice(i,1);announce(p.name+' removed and available again.');render();right.children[Math.min(i,picked.length-1)]?.querySelector('button')?.focus({preventScroll:true});});remove.setAttribute('aria-label','Remove '+p.name);li.append(move,remove);right.append(li);});left.scrollTop=leftY;right.scrollTop=rightY;renderTabs();renderProgress();}
+function switchTo(i){if(i<0||i>=config.length)return;active=i;query='';$('search').value='';$('feedback').textContent='';$('available').scrollTop=0;$('ranked').scrollTop=0;render();$('heading').focus({preventScroll:true});}
+$('search').addEventListener('input',()=>{query=$('search').value;render();$('available').scrollTop=0;});
+$('prev').addEventListener('click',()=>switchTo(active-1));
+$('next').addEventListener('click',()=>{if(active<config.length-1)switchTo(active+1);else $('reviewcard').scrollIntoView({behavior:'smooth'});});
+function validate(){if(!$('name').value.trim())return 'Enter a test contestant name.';if(!$('email').value.trim()||!$('email').checkValidity())return 'Enter a valid test email address.';for(const g of config){const p=rankings[g.key];if(p.length!==g.limit||new Set(p).size!==g.limit||p.some(id=>!g.choices.some(c=>c.id===id)))return 'Complete all '+g.limit+' preferences in '+g.title+'.';}return '';}
+$('review').addEventListener('click',()=>{const error=validate();$('review-error').textContent=error;if(error){$('summary').hidden=true;return;}$('summary-person').textContent=$('name').value.trim()+' · '+$('email').value.trim();const box=$('summary-groups');box.replaceChildren();for(const g of config){const s=node('section');s.append(node('h3','',g.title));const ol=node('ol');rankings[g.key].forEach(id=>ol.append(node('li','',g.choices.find(p=>p.id===id).name)));s.append(ol);box.append(s);}$('summary').hidden=false;$('summary').scrollIntoView({behavior:'smooth'});});
+for(const id of ['name','email'])$(id).addEventListener('input',()=>{$('summary').hidden=true;$('review-error').textContent='';});
+render();
+</script>
+</body>
+</html>

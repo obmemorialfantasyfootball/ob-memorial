@@ -5,7 +5,7 @@ set local role authenticated;
 do $$
 declare s uuid; c uuid; r uuid; w uuid; i int; n int; game uuid; buf uuid; gb uuid; grp uuid; player uuid; pos text;
 begin
- s:=public.admin_create_season(2026,'Synthetic rollback season');
+ s:=public.admin_create_season(2025,'Synthetic rollback season');
  c:=public.admin_create_contest(s,'regular','Synthetic weekly contest');
  r:=public.admin_create_official_rules(c);
  select count(*) into n from public.scoring_rules where rule_set_id=r;
@@ -23,12 +23,12 @@ begin
  ) then raise exception 'Distance mismatch';end if;
  if exists(select * from (values ('extra_point',1),('two_point_conversion',4),('safety',5),('shutout',10)) f except select event_type,points from public.scoring_rules where rule_set_id=r) then raise exception 'Fixed points mismatch';end if;
  perform public.admin_approve_official_rules(r);
- w:=public.admin_create_week(c,1,'Synthetic week','2026-12-13','2026-12-09 12:00:00+00','2026-12-13 17:00:00+00');
+ w:=public.admin_create_week(c,1,'Synthetic week','2025-12-14','2025-12-10 12:00:00+00','2025-12-14 17:00:00+00');
  perform public.admin_assign_rules(w,r);
  for i in 1..14 loop perform public.admin_create_group(w,i,'Sample group '||i,1);end loop;
  if coalesce(jsonb_array_length(public.admin_validate_sheet(w)->'errors'),0)=0 then raise exception 'Incomplete sheet accepted';end if;
  perform public.admin_activate_season(s);
- game:=(public.admin_import_schedule_game(s,'rollback',s::text,'BUF','GB','2026-12-14 01:20:00+00')->>'game_id')::uuid;
+ game:=(public.admin_import_schedule_game(s,'rollback',s::text,'BUF','GB','2025-12-15 01:20:00+00')->>'game_id')::uuid;
  select id into buf from public.nfl_teams where abbreviation='BUF';
  select id into gb from public.nfl_teams where abbreviation='GB';
  for i in 1..14 loop

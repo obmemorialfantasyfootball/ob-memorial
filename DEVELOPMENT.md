@@ -53,3 +53,9 @@ With the captured Colts response, browser tests at 390 and 1366 pixels showed 16
 Owner confirmed 16 IND results and saved three players. Preview 5940973 adds Select saved for exact ESPN ID, name and position matches. Directory only remains the default. An upcoming team game must be imported first for a persistent assignment.
 
 The phone and desktop tests cover selection and a simulated game import. tests/roster-rollback.sql requires the three saved Colts. It verified three assignments, three unchanged on repeat and three players available through the scoring roster join. After rollback there were three players, no seasons, games or assignments. No real scoring run yet.
+
+## Draft season and scoring check
+
+Saved OB Memorial 2026 as draft with ESPN 401873131, IND at TEN on December 20 at 1 PM Eastern. Three directory players are linked for testing. Membership does not establish participation. The pre-kickoff check rejected an early final on December 19. Run kickoff-rollback.sql only before kickoff with this draft.
+
+Separate rollback tests verified 8, 14 and 14 simulated points for the three players plus 10 for a synthetic kicker. Weekly entry, duplicate rejection, closing, corrected scores and publication locks passed in isolated seasons. No scores retained. Next check is a completed ESPN game through the scoring preview and administrator review.

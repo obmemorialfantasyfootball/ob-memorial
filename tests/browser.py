@@ -37,8 +37,21 @@ with sync_playwright() as tool:
     'admin_build_weekly_groups':dict(groups_created=14),
     'seasons':[dict(id=s,year=2026,name='Test season',status='draft')],
     'nfl_games':[dict(id=g,season_id=s,home_team_id='h',away_team_id='a',kickoff_at='2026-01-11T18:00:00Z')],
-    'nfl_teams':[dict(id='h',abbreviation='KC'),dict(id='a',abbreviation='BUF')],
+    'admin_consume_nfl_retrieval_limit':True,
+    'nfl_teams':[dict(id=s,abbreviation='IND'),dict(id='h',abbreviation='KC'),dict(id='a',abbreviation='BUF')],
     'postseason-nfl-retrieval':v}.get(key,[])
+   if key=='roster':
+    assert 'authorization' not in req.headers and 'apikey' not in req.headers
+    assert req.url.endswith('/teams/11/roster')
+    if os.getenv('ROSTER_FILE'):
+     with open(os.environ['ROSTER_FILE']) as fh:data=json.load(fh)
+    else:
+     player=dict(id='123',fullName='Test Player',position=dict(abbreviation='QB'),status=dict(type='active'))
+     data=dict(team=dict(id='11',abbreviation='IND'),season=dict(year=2026),athletes=[dict(position='offense',items=[player]),dict(position='practiceSquad',items=[player])])
+   if key=='admin_import_player_batch':
+    rows=req.post_data_json['p_players']
+    assert len(rows)==1
+    data=dict(inserted=1,unchanged=0,conflicts=0,players=[dict(player_id=s,external_id=rows[0]['external_id'],status='inserted')])
    if key=='scoreboard':
     assert 'authorization' not in req.headers and 'apikey' not in req.headers and 'referer' not in req.headers
     assert req.url.endswith('scoreboard?dates=20250105')
@@ -78,6 +91,20 @@ with sync_playwright() as tool:
    assert calls.count('token')==1
    p.fill('input[type=email]','tester@example.invalid');p.fill('#signin input[type=password]','fixture')
    p.click('#signin button')
+   p.get_by_text('Find players',exact=True).click()
+   boxes=p.locator('.lookup input[type=checkbox]')
+   boxes.first.wait_for()
+   print('IND',boxes.count())
+   assert boxes.count()==(16 if os.getenv('ROSTER_FILE') else 1)
+   assert 'admin_import_player_batch' not in calls
+   boxes.first.check()
+   p.once('dialog',lambda d:d.dismiss())
+   p.locator('.lookup button:text-is("Import selected players (1)")').click()
+   assert 'admin_import_player_batch' not in calls
+   p.once('dialog',lambda d:d.accept())
+   p.locator('.lookup button:text-is("Import selected players (1)")').click()
+   p.get_by_text('1 new · 0 unchanged · 0 conflicts.',exact=True).wait_for()
+   assert 'admin_import_roster_batch' not in calls
    p.fill('.schedule-panel input','2025-01-05')
    p.click('.schedule-panel button')
    p.get_by_text('Preview only.',exact=False).wait_for()
@@ -85,7 +112,7 @@ with sync_playwright() as tool:
    assert 'admin_import_schedule_batch' not in calls
    p.fill('.schedule-panel input','2026-12-20')
    p.click('.schedule-panel button')
-   p.select_option('.schedule-panel select',s)
+   p.select_option('.schedule-panel:not(.lookup) select',s)
    p.once('dialog',lambda d:d.dismiss())
    p.get_by_text('Import reviewed schedule',exact=True).click()
    assert 'admin_import_schedule_batch' not in calls

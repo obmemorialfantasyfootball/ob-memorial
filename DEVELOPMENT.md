@@ -41,3 +41,9 @@ Owner confirmed live password setup and login at https://obmemorialfantasyfootba
 
 The first authenticated schedule request returned HTTP 502 after the limiter. V1 did not log the provider cause. V2 logs bounded failure categories and explicitly authorizes a browser lookup on a provider error only. The client requests the fixed ESPN scoreboard URL without credentials, validates the date and games, then requires separate import confirmation. The January 5, 2025 test returned 14 games. Browser tests used simulated authorization and provider failure, with live data delivered via curl because the local Chromium proxy certificate was untrusted. A signed-in retry remains necessary. Production Jotform remains in place.
 Signed-in retest passed. The January 5, 2025 preview displayed 14 eligible games. Supabase logged HTTP 200 on the schedule POST. No matching draft season, no import.
+
+## On-demand NFL roster preview
+
+Preview commit 854e3b0 adds Dashboard → NFL roster → Find players. The browser requests the selected ESPN team directly. Active QB, RB, WR, TE and K listings require administrator review and do not guarantee game participation. Directory import requires selection and confirmation. Game assignment is optional. No recurring job was enabled.
+
+With the captured Colts response, browser tests at 390 and 1366 pixels showed 16 players and exercised cancellation and a mocked import. Signed-in preview verification is pending. Check IND without importing.

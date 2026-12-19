@@ -111,3 +111,9 @@ Saved ENTRY_RATE_SECRET in OB Edge Function Secrets. The readiness response chan
 ## Live practice receipt verified
 
 Cloudflare verification and practice submission passed. The receipt displayed all 14 selections and a bonus prediction of 42. The OB database contained zero entries and zero email log rows afterward. ENTRY_RATE_SECRET readiness was verified separately. Live weekly intake remains disabled.
+
+## Weekly submission and scoring rehearsal
+
+The rollback test in tests/weekly-continuity.sql verified three receipts, rejected repeat and late submissions, and replayed all 42 picks and three bonus predictions in a historical week. The separate weeks preserve the kickoff and schedule locks. Weekly and season totals matched at 25, 20 and 16. Signed-in results passed. Signed-out access stays disabled pending review of public participant exclusions.
+
+The entry form now accepts the database's number field and the practice form's group_number field. The mocked browser test verifies all 14 receipt labels with reversed database groups at 390 and 1366 pixels. Live intake and email delivery remain off.

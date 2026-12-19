@@ -10,7 +10,7 @@ threading.Thread(target=server.serve_forever,daemon=True).start()
 base='http://127.0.0.1:%d/ob-public-entry/'%server.server_port
 uid=lambda:str(uuid.uuid4())
 week=uid()
-groups=[dict(group_number=i,id=uid(),label='Sample',required_picks=1,options=[dict(id=uid(),name='Player '+str(i))]) for i in range(1,15)]
+groups=[dict(number=i,id=uid(),label='Sample',required_picks=1,options=[dict(id=uid(),name='Player '+str(i))]) for i in range(1,15)]
 bonus=uid()
 config=Path('ob-public-entry/config.js').read_text()
 assert 'submissionEnabled:false' in config
@@ -32,7 +32,7 @@ with sync_playwright() as driver:
    key=req.url.split('/')[-1]
    status=200
    if key=='get_open_contests':data=[dict(week_id=week,season='Test',name='Week 1')]
-   elif key=='get_open_entry_form':data=dict(groups=groups,bonus_questions=[dict(id=bonus,prompt='Total points?')])
+   elif key=='get_open_entry_form':data=dict(groups=groups[::-1],bonus_questions=[dict(id=bonus,prompt='Total points?')])
    elif key=='ob-weekly-entry':
     x=req.post_data_json
     assert x['token']=='mock' and x['options']==[g['options'][0]['id'] for g in groups] and x['bonus']=={bonus:43}
@@ -56,6 +56,7 @@ with sync_playwright() as driver:
   for email in ['one@example.invalid','two@example.invalid']:
    submit(email)
    page.wait_for_selector('#receipt')
+   assert page.locator('#accepted dt').all_text_contents()[2:16]==['Group '+str(i) for i in range(1,15)]
    assert page.inner_text('#confirmation')==receipts[email]
    assert page.locator('#accepted dd').count()==17 and 'Player 14' in page.inner_text('#accepted')
    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')

@@ -141,6 +141,19 @@ begin
  perform public.admin_verify_game_scoring(w,game,'Reviewed again');
  perform public.admin_finalize_week_scores(w);
  perform public.admin_approve_untied_week_positions(w,'Three entries');
+ if jsonb_array_length(public.owner_board_roster(s)) is distinct from 3 then raise exception 'Roster';end if;
+ perform public.owner_set_board_alias(s,(public.owner_board_roster(s)->0->>'id')::uuid,'North');
+ perform public.owner_set_board_alias(s,(public.owner_board_roster(s)->2->>'id')::uuid,'South');
+ begin
+  perform public.owner_set_board_alias(s,(public.owner_board_roster(s)->1->>'id')::uuid,'north');
+  raise exception 'Duplicate alias allowed';
+ exception when unique_violation then null;end;
+ begin
+  perform public.owner_set_board_alias(s,(public.owner_board_roster(s)->1->>'id')::uuid,'test@example.com');
+  raise exception 'Email alias allowed';
+ exception when check_violation then null;end;
+ if public.regular_boards(2025)->'rows' is distinct from '[]'::jsonb then raise exception 'Unpublished data exposed';end if;
+ perform set_config('ob_test.board',s::text,true);
  perform public.admin_publish_week_results(w,'Synthetic publication inside rollback');
  points:=(public.admin_preview_season_standings(s)->0->>'total_points')::numeric;
  if (select array_agg((v->>'total_points')::numeric order by (v->>'total_points')::numeric desc) from jsonb_array_elements(public.admin_preview_season_standings(s)) v) is distinct from array[25,20,16]::numeric[] then raise exception 'Season totals mismatch';end if;
@@ -154,6 +167,11 @@ end $$;
 set local role anon;
 do $$
 begin
+ if has_function_privilege('anon','public.owner_board_roster(uuid)','execute') or has_function_privilege('anon','public.owner_set_board_alias(uuid,uuid,text)','execute') then raise exception 'Owner access';end if;
+ if public.regular_boards(2025)->'rows' is distinct from (
+ select jsonb_agg(jsonb_build_object('alias',a,'place',pos,'week_number',wk,'weeks',1,'points',pts,'picks',pk,'bonus',pts-pk) order by wk nulls first,pos)
+ from (values ('North',1,25,20),('South',2,16,16)) v(a,pos,pts,pk) cross join (values(null::integer),(1)) w(wk)
+ ) then raise exception 'Unexpected public board %',public.regular_boards(2025);end if;
  if has_function_privilege('anon','public.get_published_week_results(uuid)','execute') then raise exception 'Review public access before rerunning';end if;
 end $$;
 set local role authenticated;
@@ -165,5 +183,26 @@ begin
   if results->(i-1)->>'participant_name' is distinct from 'Fixture '||i or (results->(i-1)->>'total_points')::numeric is distinct from (array[25,20,16])[i] then raise exception 'Standings mismatch %',results;end if;
  end loop;
 end $$;
-select 'Three verified receipts, three duplicates blocked, late entry rejected, 42 picks replayed, signed-in totals 25/20/16' as result;
+do $$
+declare s uuid:=current_setting('ob_test.board')::uuid;
+begin
+ perform public.owner_set_board_alias(s,(public.owner_board_roster(s)->0->>'id')::uuid,null);
+ if jsonb_array_length(public.regular_boards(2025)->'rows') is distinct from 2 or public.regular_boards(2025)#>>'{rows,0,alias}' is distinct from 'South' or public.regular_boards(2025)#>>'{rows,0,place}' is distinct from '1' then raise exception 'Removal failed';end if;
+ perform public.owner_set_board_alias(s,(public.owner_board_roster(s)->2->>'id')::uuid,null);
+ if public.regular_boards(2025)->'rows' is distinct from '[]'::jsonb then raise exception 'Visibility reset';end if;
+end $$;
+select set_config('request.jwt.claim.sub',gen_random_uuid()::text,true) is not null;
+do $$
+begin
+ if public.get_published_week_results(current_setting('ob_test.week')::uuid) is not null then raise exception 'Non-admin read of private names';end if;
+ begin
+  perform public.owner_board_roster(current_setting('ob_test.board')::uuid);
+  raise exception 'Non-owner roster read';
+ exception when insufficient_privilege then null;end;
+ begin
+  perform public.owner_set_board_alias(current_setting('ob_test.board')::uuid,gen_random_uuid(),'Test');
+  raise exception 'Non-owner write';
+ exception when insufficient_privilege then null;end;
+end $$;
+select 'Public privacy passed. Three verified receipts, three duplicates blocked, late entry rejected, 42 picks replayed, signed-in totals 25/20/16' as result;
 rollback;

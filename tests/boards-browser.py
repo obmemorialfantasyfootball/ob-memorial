@@ -1,0 +1,64 @@
+"""Mocked owner and public standings browser regression tests."""
+import os,uuid,threading,json
+from http.server import SimpleHTTPRequestHandler,ThreadingHTTPServer
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+class Quiet(SimpleHTTPRequestHandler):
+ def log_message(self,*args):pass
+server=ThreadingHTTPServer(('127.0.0.1',0),Quiet)
+threading.Thread(target=server.serve_forever,daemon=True).start()
+base='http://127.0.0.1:%d/'%server.server_port
+with sync_playwright() as driver:
+ browser=driver.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--no-sandbox'])
+ for width in [360,1366]:
+  page=browser.new_page(viewport={'width':width,'height':850})
+  page.set_default_timeout(3500)
+  page.on('dialog',lambda d:d.accept())
+  person=dict(id='abc12345',name='Private name',alias=None)
+  errors=[]
+  page.on('pageerror',lambda e:errors.append(str(e)))
+  def mock(route):
+   req=route.request
+   key=req.url.split('?')[0].split('/')[-1]
+   data={'token':dict(access_token='synthetic',expires_in=3600),'get_admin_access':dict(authorized=True,role='owner'),
+    'seasons':[dict(id='s',year=2025,name='Test season',status='active')],'owner_board_roster':[person]}.get(key,[])
+   if key=='owner_set_board_alias':
+    body=req.post_data_json
+    assert body['p_participant']==person['id'] and body['p_season']=='s'
+    person['alias']=body['p_alias']
+   if key=='regular_boards':
+    year=req.post_data_json['p_year'] or 2025
+    rows=[dict(alias=person['alias'],place=1,picks=20,bonus=5,points=25,weeks=1,week_number=n) for n in (None,1)] if person['alias'] else []
+    data=dict(year=year,years=[2025,2024] if rows else [],rows=rows)
+   route.fulfill(json=data,headers={'access-control-allow-origin':'*','content-range':'0-0/0'})
+  page.route('https://**/*',mock)
+  page.goto(base+os.getenv('BOARD_ADMIN','ob-admin/'))
+  page.fill('#signin input[type=email]','test@example.invalid')
+  page.fill('#signin input[type=password]','Synthetic-only')
+  page.get_by_role('button',name='Sign in',exact=True).click()
+  page.get_by_role('button',name='Seasons',exact=True).click()
+  page.get_by_label('Standings season').select_option('s')
+  page.get_by_label('Participant and current visibility').select_option(person['id'])
+  page.get_by_label('Public display name').fill('North'*8)
+  page.get_by_text('Show on public standings',exact=True).click()
+  page.get_by_text('Visibility saved.',exact=True).wait_for()
+  assert person['alias']=='North'*8
+  public=browser.new_page(viewport={'width':width,'height':850})
+  public.set_default_timeout(3500)
+  public.route('https://**/*',mock)
+  public.goto(base+os.getenv('BOARD_RESULTS','ob-public-entry/results.html'))
+  public.wait_for_selector('table')
+  assert 'Private name' not in public.inner_text('body')
+  assert public.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  public.select_option('#period','1')
+  assert public.locator('tbody tr').all_text_contents()==['1'+'North'*8+'20525']
+  public.select_option('#year','2024')
+  public.wait_for_selector('table[aria-label="2024 Season standings"]')
+  page.get_by_text('Hide from public standings',exact=True).click()
+  page.get_by_text('Visibility saved.',exact=True).wait_for()
+  assert person['alias'] is None
+  public.reload()
+  public.get_by_text('No public results yet.').wait_for()
+  assert not errors and not public.locator('table').count()
+  print(width,'show, season, week, history and hide passed')
+  public.close();page.close()

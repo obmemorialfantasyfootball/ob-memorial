@@ -117,3 +117,9 @@ Cloudflare verification and practice submission passed. The receipt displayed al
 The rollback test in tests/weekly-continuity.sql verified three receipts, rejected repeat and late submissions, and replayed all 42 picks and three bonus predictions in a historical week. The separate weeks preserve the kickoff and schedule locks. Weekly and season totals matched at 25, 20 and 16. Signed-in results passed. Signed-out access stays disabled pending review of public participant exclusions.
 
 The entry form now accepts the database's number field and the practice form's group_number field. The mocked browser test verifies all 14 receipt labels with reversed database groups at 390 and 1366 pixels. Live intake and email delivery remain off.
+
+## Public standings and identity controls
+
+Applied public_regular_boards and guard_private_week_names to OB. The Seasons panel lets the owner list or hide each regular participant per season. Visibility is opt-in and retroactive across published weeks in that season. Public ranks count listed players only. Private standings and qualification are unchanged. Active administrators retain access to original weekly names.
+
+The rollback test exercised default hiding, duplicate and email alias rejection, unpublished data, private and public rankings, removal, and non-admin restrictions. The existing draft, game, three roster assignments and zero entries remained intact. Browser tests with mocked requests passed for source and bundled preview at 360 and 1366 pixels. Run tests/build-portal.py with two output paths (index.html and results.html) to generate the preview pair. Preview commit d314abf. No historical import, real aliases, real scores, production site changes or email delivery.

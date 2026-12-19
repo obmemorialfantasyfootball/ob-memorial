@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>OB Memorial | Entry verification</title>
+<style>body{margin:0;background:#eef2f7;color:#192e47;font:17px/1.5 system-ui}main{max-width:420px;margin:10vh auto;background:white;border-top:5px solid #b88624;padding:5%;border-radius:10px}h1{font-size:26px}small{font-weight:700;letter-spacing:.12em}#result{font-weight:650}button{color:white;background:#192e47;border:0;padding:14px 18px;border-radius:6px;font:inherit}</style>
+<main><small>OB MEMORIAL FOOTBALL</small><h1>Entry verification test</h1>
+<p>This checks spam protection only. No picks are submitted and no email is sent.</p>
+<div class="cf-turnstile" data-sitekey="0x4AAAAAAG4ATybjFsKi3rL1" data-action="entry_check" data-callback="verify" data-error-callback="failed" data-size="flexible"></div>
+<p id="result" role="status">Waiting for Cloudflare…</p><button hidden onclick="location.reload()">Try again</button></main>
+<script>
+const result=document.querySelector('#result');
+function failed(){result.textContent='Verification could not finish. Please try again.';document.querySelector('button').hidden=false}
+async function verify(token){
+ result.textContent='Checking with OB Memorial…';
+ try{
+ const r=await fetch('https://tzjxlyllodwhuypzmmfa.supabase.co/functions/v1/ob-entry-check',{method:'POST',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(18000),headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});
+ if(!r.ok||(await r.json()).verified!==true){failed();result.textContent+=' ('+r.status+')';return}
+ result.textContent='Verification passed';result.style.color='#116538';
+ }catch{failed()}
+}
+</script><script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer onerror="failed()"></script></html>

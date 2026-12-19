@@ -95,3 +95,7 @@ Database rollback verified 10 allowed requests per bucket, two denied, another b
 ## Turnstile public key
 
 Weekly development form configured with the supplied public key. Submission remains disabled. Verify server secret, hostname and rate-limit secret before testing.
+
+## Turnstile test page
+
+Preview check.html calls ob-entry-check V1 with action entry_check. No database or email path. Supabase rejected the invalid token with 422. User verification pending. Entry activation stays off. Confirm ENTRY_RATE_SECRET before enabling weekly intake.

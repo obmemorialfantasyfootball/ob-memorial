@@ -59,3 +59,9 @@ The phone and desktop tests cover selection and a simulated game import. tests/r
 Saved OB Memorial 2026 as draft with ESPN 401873131, IND at TEN on December 20 at 1 PM Eastern. Three directory players are linked for testing. Membership does not establish participation. The pre-kickoff check rejected an early final on December 19. Run kickoff-rollback.sql only before kickoff with this draft.
 
 Separate rollback tests verified 8, 14 and 14 simulated points for the three players plus 10 for a synthetic kicker. Weekly entry, duplicate rejection, closing, corrected scores and publication locks passed in isolated seasons. No scores retained. Next check is a completed ESPN game through the scoring preview and administrator review.
+
+## Completed game replay
+
+ESPN 401873114, IND at PHI, December 13, 2026. Reviewed player IDs against the box score and NFL gamebook 2026/REG/14/60378. Five scoring plays reconciled to 27–0. The reviewed-game module splits successful kicks from bundled touchdowns and includes the shutout. It requires explicit assignments and does not enable import or publication. The module is in development source only.
+
+Run node tests/ind-phi.mjs with the ESPN summary JSON path and execute its SQL output only on the OB development database with the 2026 draft and saved Colts. This transaction rolls back. It checks 12 credits and 72 OB points including 10 defense points. The bonus fixture and unrelated group slots are synthetic. No participant standings are inferred.

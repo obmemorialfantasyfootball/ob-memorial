@@ -145,3 +145,5 @@ The OB account authorized the private script. V2 pins the public OAuth audience 
 ## Owner delivery verified
 
 After explicit approval, one OB Gmail self-test completed through Apps Script and the isolated V2 owner-check function. The unique receipt ID matched an unread inbox result and the singleton recorded accepted. The consumed test row remains in place to prevent a repeat. Zero contest entries and zero participant email records. No participant delivery or scheduler enabled. Delivery to external addresses remains untested.
+
+The organizer confirmed receiving the one owner test. tests/gmail-schedule.mjs checks the five-minute schedule in simulation, including the owner-mode lock, duplicate starts, overlapping runs, 288 idle ticks, 101 synthetic jobs across a simulated quota reset, and stopping without removing unrelated triggers. No live trigger installed and no further email sent.

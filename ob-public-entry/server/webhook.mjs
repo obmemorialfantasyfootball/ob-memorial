@@ -1,4 +1,5 @@
 // Server only. Svix-style signed raw payload; verify before parsing.
+import {Buffer} from 'node:buffer';
 import {createHmac,timingSafeEqual} from 'node:crypto';
 export function createWebhook({secret,rpc,enabled=false,now=()=>Date.now()}){
  if(enabled && (typeof secret!=='string'||!/^whsec_[A-Za-z0-9+/]+={0,2}$/.test(secret)||Buffer.from(secret.slice(6),'base64').length<16))throw Error('Invalid webhook secret');

@@ -123,3 +123,9 @@ The entry form now accepts the database's number field and the practice form's g
 Applied public_regular_boards and guard_private_week_names to OB. The Seasons panel lets the owner list or hide each regular participant per season. Visibility is opt-in and retroactive across published weeks in that season. Public ranks count listed players only. Private standings and qualification are unchanged. Active administrators retain access to original weekly names.
 
 The rollback test exercised default hiding, duplicate and email alias rejection, unpublished data, private and public rankings, removal, and non-admin restrictions. The existing draft, game, three roster assignments and zero entries remained intact. Browser tests with mocked requests passed for source and bundled preview at 360 and 1366 pixels. Run tests/build-portal.py with two output paths (index.html and results.html) to generate the preview pair. Preview commit d314abf. No historical import, real aliases, real scores, production site changes or email delivery.
+
+## Confirmation queue and delivery rehearsal
+
+Three synthetic weekly entries produced exactly three jobs in the OB rollback test. The test simulated early and repeated notifications, a bounce followed by stale delivery, retry delay, stale attempts and an uncertain send held for review. The admin counts matched. Node replay against mocked database and provider transports matched all three receipt numbers, recipients, predictions and 42 picks. No test data persisted.
+
+Both V1 confirmation functions were deployed to the OB project. Both live /status checks returned enabled=false. Provider delivery, sender verification, scheduling and live intake remain off. The worker claims one job at a time and stops on recording failure. Node and Deno tests passed. The public standings preview also returned the expected empty state in a signed-out browser.

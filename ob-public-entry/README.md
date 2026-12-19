@@ -25,7 +25,16 @@ Server-only `createResendSender({apiKey,from})` in `server/resend.mjs` plugs int
 V10: server/webhook.mjs implements raw-body Svix-style HMAC verification, 300-second timestamp tolerance, 64 KiB limit, and durable inbox ingestion. Disabled by default; deploy only after verifying provider documentation and configuring a signing secret. A false RPC result means stored pending, so acknowledge with 204. No live endpoint configured.
 
 ## V11: disabled-by-default server operations
-Separate Deno entrypoints: `server/operations-index.ts` and `server/webhook-index.ts`. Deploy separately only after runtime and provider verification. Operations accepts POST routes ending in `/process` or `/cleanup`, with a dedicated high-entropy bearer secret (`EMAIL_OPERATIONS_SECRET`, minimum 32 characters). `EMAIL_OPERATIONS_ENABLED=true` enables processing; `EMAIL_WEBHOOK_ENABLED=true` enables signed provider events using `RESEND_WEBHOOK_SECRET`. Server credentials only. Suggested provisional cadence: process every minute, cleanup daily. No scheduler or deployment is configured. Processing claims at most 10 emails then recovers 100 notifications; cleanup invokes both bounded cleanup RPCs. Partial failures may occur after earlier operations commit; inspect interrupted emails before reconciliation. Gateway authentication configuration and Deno compatibility require deployment testing. Never expose secrets in browser config.
+OB development functions ob-confirmation-operations and ob-confirmation-webhook are deployed with a code lock. GET /status reports only the enabled flag. POST remains disabled even if environment flags are set. There is no scheduled sender. Keep both locked until sender setup, owner authorization, and a controlled delivery test plan are in place.
+
+The operations handler checks a dedicated EMAIL_OPERATIONS_SECRET bearer token. It processes up to ten jobs per /process request, one claim at a time, stops claiming after 45 seconds or a failed outcome write, and retries up to 100 queued notifications. The /cleanup route runs bounded cleanup. Signed events require RESEND_WEBHOOK_SECRET. Activation would also require server-only RESEND_API_KEY and EMAIL_FROM, review of the code lock and explicit EMAIL_OPERATIONS_ENABLED and EMAIL_WEBHOOK_ENABLED flags. Never put these values in a browser build. Check interrupted emails against provider records before reconciliation.
+
+For synthetic testing from the development root, combine the SQL with the following command. Review it and run as a single transaction in an empty development queue. Pass only the returned synthetic receipts array to node tests/confirmation-pipeline.mjs via stdin. The test uses injected fetch handlers and never connects to a provider.
+
+```sh
+sed '/^-- Replay by/,$d' tests/weekly-continuity.sql
+cat tests/confirmation-rollback.sql
+```
 
 ## December 19 development status
 

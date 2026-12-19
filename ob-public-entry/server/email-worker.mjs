@@ -8,11 +8,13 @@ export async function processConfirmationEmails({rpc,send,enabled=false,limit=10
  const results=[];
  for(const job of jobs){
  const id=job.email_log_id,attempt=job.attempt_count;
- let outcome='uncertain',providerId=null;
+ let outcome='retryable',providerId=null;
  try{
  const r=await rpc('get_confirmation_receipt',{p_email_log:id});
  if(!r||r.email_log_id!==id)throw Error('Receipt unavailable');
  const message=buildReceipt({name:r.participant_name,email:r.email,week:`${r.season} — Week ${r.week_number}: ${r.week_name}`,confirmation:r.confirmation_id,picks:r.picks.map(p=>({group:p.group_number,name:p.name})),bonus:r.bonus_prediction});
+ // Once the provider call starts, a timeout may mean it already accepted.
+ outcome='uncertain';
  const response=await send(message,{idempotencyKey:`confirmation-${id}`});
  if(response?.outcome==='accepted'&&typeof response.providerId==='string'&&response.providerId.trim()&&response.providerId.trim().length<=200){outcome='accepted';providerId=response.providerId;}
  else if(['retryable','permanent'].includes(response?.outcome))outcome=response.outcome;

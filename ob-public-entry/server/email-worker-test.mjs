@@ -8,5 +8,5 @@ for(const outcome of ['retryable','permanent','uncertain'])assert.equal((await r
 assert.equal((await run({rpc,send:async()=>{throw Error('timeout')},enabled:true})).results[0].outcome,'uncertain');
 assert.equal((await run({rpc,send:async()=>({outcome:'accepted'}),enabled:true})).results[0].outcome,'uncertain');
 assert.equal((await run({rpc:async(n,p)=>{if(n==='record_confirmation_email_outcome')throw Error('network');return rpc(n,p)},send,enabled:true})).results[0].recorded,false);
-let attempted=false;assert.equal((await run({rpc:async(n,p)=>n==='get_confirmation_receipt'?null:rpc(n,p),send:async()=>{attempted=true},enabled:true})).results[0].outcome,'uncertain');assert.equal(attempted,false);
+let attempted=false;assert.equal((await run({rpc:async(n,p)=>n==='get_confirmation_receipt'?null:rpc(n,p),send:async()=>{attempted=true},enabled:true})).results[0].outcome,'retryable');assert.equal(attempted,false);
 console.log('15 worker assertions passed');

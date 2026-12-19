@@ -1,6 +1,6 @@
 import {createHash,timingSafeEqual} from 'node:crypto';
 import {processConfirmationEmails} from './email-worker.mjs';
-export function createOperations({rpc,send,secret,enabled=false}) {
+export function createOperations({rpc,send,secret,enabled=false,now=()=>performance.now()}) {
  if(enabled && (typeof secret!=='string'||secret.length<32))throw Error('Invalid operations secret');
  const hash=s=>createHash('sha256').update(s).digest();
  return async req=>{
@@ -12,9 +12,16 @@ export function createOperations({rpc,send,secret,enabled=false}) {
   const action=new URL(req.url).pathname.split('/').pop();
   try{
    if(action==='process'){
-    const result=await processConfirmationEmails({rpc,send,enabled:true,limit:10});
+    // Claim only the next message. Slow providers must not strand a whole batch.
+    const start=now(),results=[];
+    while(results.length<10 && now()-start<45000){
+     const batch=await processConfirmationEmails({rpc,send,enabled:true,limit:1});
+     if(!batch.results.length)break;
+     results.push(...batch.results);
+     if(!batch.results[0].recorded)break;
+    }
     const recovered=await rpc('retry_confirmation_notifications',{p_limit:100});
-    return reply(200,{claimed:result.results.length,recorded:result.results.filter(r=>r.recorded).length,recovered});
+    return reply(200,{claimed:results.length,recorded:results.filter(r=>r.recorded).length,recovered});
    }
    if(action==='cleanup'){
     const notifications=await rpc('cleanup_confirmation_notifications',{p_limit:1000});

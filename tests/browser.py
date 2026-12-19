@@ -15,7 +15,7 @@ with sync_playwright() as tool:
  b=tool.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--no-sandbox'])
  for width in [390,1366]:
   p=b.new_page(viewport={'width':width,'height':850})
-  p.set_default_timeout(3500)
+  p.set_default_timeout(15000 if os.getenv('LIVE_ESPN') else 3500)
   failures=[];calls=[]
   p.on('pageerror',lambda e:failures.append(str(e)))
   challenge={}
@@ -33,10 +33,28 @@ with sync_playwright() as tool:
     assert req.method=='PUT' and req.headers.get('authorization')=='Bearer synthetic'
 
    data={'token':dict(access_token='synthetic',expires_in=3600),'get_admin_access':dict(authorized=True,role='owner'),
-    'seasons':[dict(id=s,year=2026,name='Test season')],
+    'weeks':[dict(id=g,name='Fixture',slate_date='2026-12-20',status='draft',contests=dict(season_id=s))],
+    'admin_build_weekly_groups':dict(groups_created=14),
+    'seasons':[dict(id=s,year=2026,name='Test season',status='draft')],
     'nfl_games':[dict(id=g,season_id=s,home_team_id='h',away_team_id='a',kickoff_at='2026-01-11T18:00:00Z')],
     'nfl_teams':[dict(id='h',abbreviation='KC'),dict(id='a',abbreviation='BUF')],
     'postseason-nfl-retrieval':v}.get(key,[])
+   if key=='scoreboard':
+    assert 'authorization' not in req.headers and 'apikey' not in req.headers and 'referer' not in req.headers
+    assert req.url.endswith('scoreboard?dates=20250105')
+    if os.getenv('LIVE_ESPN'):
+     import subprocess
+     data_bytes=subprocess.check_output(['curl','--max-time','12','-fsS','-H','Origin: https://obmemorialfantasyfootball.github.io',req.url])
+     route.fulfill(body=data_bytes,content_type='application/json',headers={'access-control-allow-origin':'*'});return
+    route.fulfill(json={'events':[dict(id=str(i+1),date='2025-01-05T18:00Z',competitions=[dict(competitors=[dict(homeAway='home',team=dict(abbreviation='GB')),dict(homeAway='away',team=dict(abbreviation='BUF'))])]) for i in range(14)]},headers={'access-control-allow-origin':'*'});return
+   if key=='ob-nfl-schedule':
+    if req.post_data_json['date']=='2025-01-05':
+     route.fulfill(status=502,json=dict(browser_lookup=True,date='2025-01-05'),headers={'access-control-allow-origin':'*'});return
+    selected=req.post_data_json['date']
+    data=dict(date=selected,games=[dict(external_game_id='42',home='GB',away='BUF',kickoff_at=selected+'T19:00:00Z')],requires_review=True)
+   if key=='admin_import_schedule_batch':
+    assert req.post_data_json['p_season']==s
+    data=dict(inserted=1,unchanged=0,conflicts=0,games=[dict(external_id='42',game_id=g,status='inserted')])
    if key=='postseason-nfl-retrieval':
     assert req.post_data_json==dict(season=s,game=g)
     assert req.headers.get('authorization')=='Bearer synthetic'
@@ -60,6 +78,29 @@ with sync_playwright() as tool:
    assert calls.count('token')==1
    p.fill('input[type=email]','tester@example.invalid');p.fill('#signin input[type=password]','fixture')
    p.click('#signin button')
+   p.fill('.schedule-panel input','2025-01-05')
+   p.click('.schedule-panel button')
+   p.get_by_text('Preview only.',exact=False).wait_for()
+   assert '14 games found' in p.inner_text('.schedule-panel') and calls.count('scoreboard')==1
+   assert 'admin_import_schedule_batch' not in calls
+   p.fill('.schedule-panel input','2026-12-20')
+   p.click('.schedule-panel button')
+   p.select_option('.schedule-panel select',s)
+   p.once('dialog',lambda d:d.dismiss())
+   p.get_by_text('Import reviewed schedule',exact=True).click()
+   assert 'admin_import_schedule_batch' not in calls
+   p.once('dialog',lambda d:d.accept())
+   p.get_by_text('Import reviewed schedule',exact=True).click()
+   p.get_by_text('1 added',exact=False).wait_for()
+   p.click('nav button:text-is("Selection groups")')
+   template=p.locator('form').filter(has_text='Create all 14 OB groups')
+   template.locator('select').select_option(g)
+   p.once('dialog',lambda d:d.dismiss())
+   template.locator('button').click()
+   assert 'admin_build_weekly_groups' not in calls
+   p.once('dialog',lambda d:d.accept())
+   with p.expect_response('**/rpc/admin_build_weekly_groups'):template.locator('button').click()
+   assert calls.count('admin_build_weekly_groups')==1
    p.click('nav button:text-is("Postseason")')
    p.locator('#content select').nth(0).select_option(s)
    p.locator('#content select').nth(1).select_option(g)
@@ -113,6 +154,20 @@ with sync_playwright() as tool:
   p.get_by_text('Preferences saved.',exact=False).wait_for()
   assert not failures
   print(width,'weekly review and 40-WR rankings passed')
+  p.unroute('https://**/*')
+  with open('tests/public-fixture.json') as fh: published=json.load(fh)
+  def public_response(route):
+   k=route.request.url.split('_')[-1]
+   route.fulfill(json=published[k],headers={'access-control-allow-origin':'*'})
+  p.route('https://**/*',public_response)
+  p.goto(base+'ob-postseason-public/?season='+s)
+  p.get_by_text('Published results loaded.',exact=True).wait_for()
+  assert p.inner_text('.champion h3')==published['championship'][0]['participant_name']
+  assert p.locator('#results details').count()==23
+  for detail in p.locator('#results summary').all(): detail.click()
+  assert p.locator('#results tbody tr').count()==230
+  assert p.evaluate('document.documentElement.scrollWidth<=innerWidth') and not failures
+  print(width,'public championship, 90 picks, 13 games passed')
   p.close()
  b.close()
 server.shutdown()

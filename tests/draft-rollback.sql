@@ -1,0 +1,131 @@
+-- Synthetic eligibility and preferences. All activity stays in this transaction.
+begin;
+select set_config('request.jwt.claim.sub',(select user_id::text from public.admin_users where role='owner' and active order by created_at limit 1),true) is not null;
+do $$
+declare s uuid; c uuid; r uuid; owner_id uuid:=auth.uid(); pid uuid; entrants uuid[]:='{}'; team uuid; player uuid; pos text; teams uuid[]; n int;
+begin
+ insert into public.seasons(year,name,status) values (2025,'Draft simulation','draft') returning id into s;
+ c:=public.admin_create_contest(s,'regular','Synthetic rules');
+ r:=public.admin_create_official_rules(c);
+ perform public.admin_approve_official_rules(r);
+ perform public.admin_activate_season(s);
+ perform set_config('ob_test.rules',r::text,true);
+ perform set_config('ob_test.season',s::text,true);
+ for i in 1..10 loop
+  insert into public.participants(name,email) values ('Participant '||i,'test-'||i||'-'||s||'@example.invalid') returning id into pid;
+  entrants:=array_append(entrants,pid);
+ end loop;
+ insert into ob_private.postseason_qualification_snapshots(season_id,candidates,approved_by,reason)
+ select s,jsonb_agg(jsonb_build_object('participant_id',x,'participant_name','Participant '||ord)),owner_id,'Rollback test' from unnest(entrants) with ordinality t(x,ord);
+ insert into ob_private.postseason_draft_config(season_id,created_by) values(s,owner_id);
+ select array_agg(id order by abbreviation) into teams from public.nfl_teams;
+ for i in 1..14 loop
+  insert into ob_private.postseason_eligible_teams(season_id,team_id,approved_by) values(s,teams[i],owner_id);
+ end loop;
+ foreach pos in array array['QB','RB','WR','TE','K','DST'] loop
+  n:=case pos when 'WR' then 30 when 'RB' then 20 else 10 end;
+  for i in 1..n loop
+   team:=teams[(i-1)%14+1];player:=null;
+   if pos<>'DST' then
+    insert into public.nfl_players(external_source,external_player_id,name,position) values('fixture',s::text||pos||i,'Sample '||pos||i,pos) returning id into player;
+   end if;
+   insert into ob_private.postseason_pool(season_id,player_id,team_id,position) values(s,player,team,pos);
+  end loop;
+ end loop;
+ insert into ob_private.postseason_pool_locks(season_id,approved_by,reason) values(s,owner_id,'Synthetic eligibility');
+ insert into ob_private.postseason_preference_windows(season_id,opens_at,deadline_at,approved_by) values(s,now()-interval '2 hours',now()+interval '1 hour',owner_id);
+ insert into ob_private.postseason_draft_policies(season_id,participant_order,round_order,approved_by,reason) values(s,entrants,'snake',owner_id,'Synthetic snake order');
+ for i in 1..10 loop
+  insert into ob_private.postseason_invitations(season_id,participant_id,token_hash,expires_at)
+   values(s,entrants[i],decode(lpad(i::text,64,'0'),'hex'),now()+interval '30 minutes');
+ end loop;
+end $$;
+set local role service_role;
+do $$
+declare s uuid:=current_setting('ob_test.season')::uuid; h text; f jsonb; prefs jsonb; receipt uuid;
+begin
+ if public.get_private_postseason_form(s,repeat('e',64)) is not null then raise exception 'Unknown token accepted';end if;
+ for i in 1..10 loop
+  h:=lpad(i::text,64,'0');f:=public.get_private_postseason_form(s,h);
+  if (f->>'status') is distinct from 'open' or jsonb_array_length(f->'candidates')<>90 then raise exception 'Form unavailable'; end if;
+  select jsonb_object_agg(pos,ids) into prefs from (select x->>'position' pos,jsonb_agg(x->>'id' order by x->>'id') ids from jsonb_array_elements(f->'candidates') x group by 1) q;
+  receipt:=public.submit_postseason_ranked_preferences(s,h,prefs,'["QB","RB","WR","TE","RB","WR","WR","K","DST"]'::jsonb);
+  if receipt is null or (public.get_private_postseason_form(s,h)->>'confirmation_id')::uuid is distinct from receipt then raise exception 'Missing receipt';end if;
+ end loop;
+end $$;
+reset role;
+update ob_private.postseason_preference_windows set deadline_at=now()-interval '1 minute',closed_at=now() where season_id=current_setting('ob_test.season')::uuid;
+set local role authenticated;
+do $$
+declare s uuid:=current_setting('ob_test.season')::uuid; j jsonb;
+begin
+ j:=public.admin_simulate_postseason_draft(s);
+ if j->>'assigned_count' is distinct from '90' or (select count(distinct x->>'candidate_id') from jsonb_array_elements(j->'picks') x)<>90 then raise exception 'Draft incomplete';end if;
+ if j->'picks'->0->>'participant_id' is distinct from j->'picks'->19->>'participant_id' then raise exception 'Wrong snake order';end if;
+ perform public.admin_approve_postseason_draft(s,j,'Reviewed synthetic allocation');
+ perform public.admin_materialize_postseason_rosters(s);
+ perform public.admin_publish_postseason_rosters(s);
+end $$;
+set local role anon;
+do $$
+declare j jsonb:=public.get_published_postseason_rosters(current_setting('ob_test.season')::uuid);
+begin
+ if coalesce(jsonb_array_length(j),0)<>10 or j::text like '%@%' or j::text like '%token_hash%' or j::text like '%participant_id%' then raise exception 'Public roster privacy or availability';end if;
+end $$;
+reset role;
+-- Synthetic bracket. Home team wins every game. Example yardage rates are test-only.
+do $$
+declare s uuid:=current_setting('ob_test.season')::uuid; a uuid[]; g uuid;
+ home integer[]:=array[1,3,5,7,9,11,1,5,9,11,1,9,1];
+ away integer[]:=array[2,4,6,8,10,12,3,7,13,14,5,11,9];
+ rnd text; c uuid; r uuid;
+begin
+ r:=current_setting('ob_test.rules')::uuid;
+ perform public.admin_approve_postseason_event_rules(s,r,'Test only');
+ perform public.admin_approve_postseason_yardage_policy(s,25,10,10,'fractional','Test only');
+ select array_agg(id order by abbreviation) into a from public.nfl_teams;
+ for i in 1..13 loop
+  rnd:=case when i<=6 then 'wild_card' when i<=10 then 'divisional' when i<=12 then 'conference' else 'super_bowl' end;
+  insert into public.nfl_games(season_id,external_source,external_game_id,home_team_id,away_team_id,kickoff_at)
+   values(s,'fixture',s::text||i,a[home[i]],a[away[i]],'2026-01-05 18:00:00+00'::timestamptz+i*interval '2 day') returning id into g;
+  perform public.admin_approve_postseason_game(s,g,rnd);
+  insert into public.nfl_game_rosters(game_id,player_id,team_id)
+   select g,player_id,team_id from ob_private.postseason_pool where season_id=s and player_id is not null and team_id in (a[home[i]],a[away[i]]);
+ end loop;
+end $$;
+set local role authenticated;
+do $$
+declare s uuid:=current_setting('ob_test.season')::uuid; match record; yards jsonb; events jsonb; j jsonb; n integer:=0;
+begin
+ for match in select id,home_team_id from public.nfl_games where season_id=s order by kickoff_at loop
+  n:=n+1;
+  select jsonb_agg(jsonb_build_object('player_id',player_id,'passing',25,'rushing',10,'receiving',10)) into yards from public.nfl_game_rosters where game_id=match.id;
+  select jsonb_agg(jsonb_build_object('external_id',e,'event_type',e,'team_id',match.home_team_id)) into events from unnest(array['safety','shutout']) e;
+  perform public.admin_import_reviewed_postseason_scoring(s,match.id,'fixture',2,0,yards,events,'Synthetic review');
+  j:=public.admin_preview_postseason_game_points(s,match.id);
+  perform public.admin_approve_postseason_game_points(s,match.id,j,'Synthetic approval');
+  if n=1 then
+   j:=public.admin_preview_postseason_standings(s);
+   perform public.admin_publish_postseason_standings(s,j,'Intermediate test');
+   begin
+    perform public.admin_publish_postseason_championship(s,j,'Too early');
+    raise exception 'Early championship accepted';
+   exception when others then if sqlerrm<>'Complete final schedule required' then raise;end if;end;
+  end if;
+ end loop;
+ j:=public.admin_preview_postseason_standings(s);
+ begin
+  perform public.admin_publish_postseason_championship(s,j,'Stale game snapshot');
+  raise exception 'Stale standings allowed';
+ exception when others then if sqlerrm<>'Publish current standings and all 13 games before the championship' then raise; end if;end;
+ perform public.admin_publish_postseason_standings(s,j,'Final standings before title');
+ perform public.admin_publish_postseason_championship(s,j,'Final test only');
+end $$;
+set local role anon;
+do $$
+declare j jsonb:=public.get_published_postseason_championship(current_setting('ob_test.season')::uuid);
+begin
+ if coalesce(jsonb_array_length(public.get_published_postseason_games(current_setting('ob_test.season')::uuid)),0)<>13 or coalesce(jsonb_array_length(j),0)<>10 or j::text like '%@%' or j::text like '%participant_id%' then raise exception 'Unsafe or missing championship';end if;
+end $$;
+select 'Ten receipts, 90 picks, rosters, 13 game approvals, intermediate and championship results passed' as result;
+rollback;

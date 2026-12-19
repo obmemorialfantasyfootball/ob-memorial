@@ -25,7 +25,12 @@ begin
  perform public.admin_approve_official_rules(r);
  w:=public.admin_create_week(c,1,'Synthetic week','2026-12-20',clock_timestamp()-interval '1 hour','2026-12-20 17:00:00+00');
  perform public.admin_assign_rules(w,r);
- for i in 1..14 loop perform public.admin_create_group(w,i,'Sample group '||i,1);end loop;
+ perform public.admin_build_weekly_groups(w);
+ begin
+  perform public.admin_build_weekly_groups(w);
+  raise exception 'Existing groups changed';
+ exception when others then if sqlerrm<>'This draft already has groups. No changes made.' then raise;end if;end;
+ if (select count(*) from public.selection_groups where week_id=w and required_picks=1)<>14 then raise exception 'Wrong group count';end if;
  if coalesce(jsonb_array_length(public.admin_validate_sheet(w)->'errors'),0)=0 then raise exception 'Incomplete sheet accepted';end if;
  perform public.admin_activate_season(s);
  game:=(public.admin_import_schedule_game(s,'rollback',s::text,'BUF','GB','2026-12-21 01:20:00+00')->>'game_id')::uuid;

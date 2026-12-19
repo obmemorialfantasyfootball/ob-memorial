@@ -34,3 +34,9 @@ The OB Auth dashboard had http://localhost:3000 as the site URL and no redirect 
 Use python tests/build-portal.py /tmp/index.html with ESBUILD set to the esbuild path. This emits a self-contained client with content security hashes. Both source and bundle passed mocked setup, password mismatch, replay rejection, login and review checks.
 
 The weekly test targets Sunday Dec 20, 2026. Update to an available future Sunday before later runs. The scoring test uses a separate closed fixture because a submitted week has locked dates. These SQL simulations use isolated rollbacks. They exercise the database separately from the browser.
+
+## December 19 • Admin preview and schedule recovery
+
+Owner confirmed live password setup and login at https://obmemorialfantasyfootball.github.io/ob-admin-preview/. Migration 137 blocks championship publication until the latest 13-game results are public. Migration 138 builds the standard groups for an empty draft only. Draft, scoring and schedule fixtures roll back.
+
+The first authenticated schedule request returned HTTP 502 after the limiter. V1 did not log the provider cause. V2 logs bounded failure categories and explicitly authorizes a browser lookup on a provider error only. The client requests the fixed ESPN scoreboard URL without credentials, validates the date and games, then requires separate import confirmation. The January 5, 2025 test returned 14 games. Browser tests used simulated authorization and provider failure, with live data delivered via curl because the local Chromium proxy certificate was untrusted. A signed-in retry remains necessary. Production Jotform remains in place.

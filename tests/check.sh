@@ -5,3 +5,4 @@ find ob-* supabase -name '*test.mjs' |sort |while read -r f; do
  (cd "$(dirname "$f")"; node "$(basename "$f")")
 done
 node tests/edge.mjs
+node tests/schedule-edge.mjs

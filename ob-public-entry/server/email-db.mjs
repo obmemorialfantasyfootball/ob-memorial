@@ -1,5 +1,5 @@
 // Server-only adapter. Never import from the public browser application.
-const allowed = new Set(['claim_confirmation_emails','get_confirmation_receipt','record_confirmation_email_outcome','ingest_confirmation_notification','retry_confirmation_notifications','cleanup_confirmation_notifications','cleanup_submission_limits']);
+const allowed = new Set(['ob_claim_gmail_probe','ob_finish_gmail_probe','claim_confirmation_emails','get_confirmation_receipt','record_confirmation_email_outcome','ingest_confirmation_notification','retry_confirmation_notifications','cleanup_confirmation_notifications','cleanup_submission_limits']);
 export function createEmailRpc({url,key,fetcher=fetch}) {
  const base=new URL(url);
  if(base.protocol!=='https:'||base.username||base.password||base.pathname!=='/'||base.search||base.hash||!key||typeof key!=='string') throw Error('Invalid server configuration');

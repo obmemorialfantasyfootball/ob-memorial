@@ -1,11 +1,11 @@
 import {buildReceipt} from './receipt.mjs';
 export const account='obmemorialfantasyfootball@gmail.com';
 const reply=(status,body={})=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
-export function gmailHandler({verify,rpc,enabled=false}){
+export function gmailHandler({verify,rpc,probe=false,enabled=false}){
  return async req=>{
   const route=new URL(req.url).pathname.split('/').pop();
-  if(req.method==='GET' && route==='status')return reply(200,{mode:enabled?'active':'disabled'});
-  if(!enabled)return reply(503);
+  if(req.method==='GET' && route==='status')return reply(200,{mode:probe?'owner-check':enabled?'active':'disabled'});
+  if(!enabled&&!probe)return reply(503);
   if(req.method!=='POST')return reply(405);
   const auth=req.headers.get('authorization')||'';
   if(!auth.startsWith('Bearer ')||auth.length>8192)return reply(401);
@@ -14,6 +14,22 @@ export function gmailHandler({verify,rpc,enabled=false}){
    if(claims.email_verified!==true || claims.email!==account)return reply(403);
   }catch{return reply(401)}
   try{
+   if(probe){
+    if(route==='claim'){
+     const id=await rpc('ob_claim_gmail_probe',{});
+     if(!id)return reply(200,{});
+     const message=buildReceipt({email:account,name:'OB organizer',week:'Practice only',confirmation:id,bonus:42,
+      picks:Array.from({length:14},(_,i)=>({group:i+1,name:'Sample selection '+(i+1)}))});
+     return reply(200,{id,attempt:1,...message,subject:'OB Memorial — test confirmation only',text:'TEST ONLY. No contest entry was created.\n\n'+message.text});
+    }
+    if(route==='finish'){
+     const {id,attempt,outcome}=await req.json();
+     if(attempt!==1||!['accepted','uncertain'].includes(outcome))return reply(400);
+     const recorded=await rpc('ob_finish_gmail_probe',{p_id:id,p_result:outcome});
+     return reply(recorded===true?200:409,{recorded});
+    }
+    return reply(200,{ready:false});
+   }
    if(route==='ready')return reply(200,{ready:true});
    if(route==='claim'){
     const [job]=await rpc('claim_confirmation_emails',{p_limit:1});

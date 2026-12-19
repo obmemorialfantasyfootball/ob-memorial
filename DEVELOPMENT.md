@@ -137,3 +137,7 @@ The organizer selected the existing OB Gmail account. A private Apps Script poll
 Install ob-gmail/Code.gs and appsscript.json under the OB account. Run checkSetup to confirm quota and read only the public client ID for OB_SCRIPT_CLIENT_ID. Keep delivery locked until an authorized owner test. Never copy a Google identity token to logs. After approval and activation, startConfirmations installs a five-minute trigger and stopConfirmations removes it. The script checks quota before each claim and leaves excess jobs pending. Never enable both transports.
 
 Node tests/gmail-flow.mjs with the synthetic confirmation rollback array on stdin verified 42 selections, recipient checks, quota deferral and uncertain send handling. Deno type check passed using local jose 6.3.1. The development database was empty of entries and email jobs after testing.
+
+## Google authorization verified
+
+The OB account authorized the private script. V2 pins the public OAuth audience in gmail-index.ts and uses the separate owner-check queue only. checkSetup reported 100 recipients remaining and owner-check. A manual processConfirmations execution with no jobs completed successfully. No trigger started. No participant jobs, contest entries or probe rows were present. The SQL rollback and handler tests verify a single claim, fixed OB destination and single acknowledgment. A live owner email requires explicit authorization and a single private probe row.

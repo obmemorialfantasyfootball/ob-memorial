@@ -107,3 +107,7 @@ Owner confirmed the live Turnstile check passed. Next verify ENTRY_RATE_SECRET a
 ## Practice entry and rate configuration
 
 Saved ENTRY_RATE_SECRET in OB Edge Function Secrets. The readiness response changed from false to true. The anonymous practice handler accepts synthetic options only, uses its own shared bucket and issues a temporary receipt without entering the contest. The deployed service returned 429 on an invalid token. The browser exposed a Turnstile initialization error. Both forms now call render directly after script load. The production submission gates remain closed.
+
+## Live practice receipt verified
+
+Cloudflare verification and practice submission passed. The receipt displayed all 14 selections and a bonus prediction of 42. The OB database contained zero entries and zero email log rows afterward. ENTRY_RATE_SECRET readiness was verified separately. Live weekly intake remains disabled.

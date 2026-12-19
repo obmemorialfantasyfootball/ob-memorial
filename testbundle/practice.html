@@ -1,0 +1,115 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OB Memorial — Weekly Entry</title><style>*{box-sizing:border-box}body{margin:0;background:#f5f5f2;color:#18283e;font:16px/1.5 system-ui,sans-serif}header{background:#14263e;color:white;padding:24px;text-align:center;border-bottom:5px solid #d9b66c}h1{font-size:clamp(1.4rem,4vw,2rem);margin:0}header p{margin:4px}main{max-width:760px;margin:auto;padding:24px}label{display:block;font-weight:600;margin-top:12px}input,select,button{font:inherit;width:100%;padding:12px;border:1px solid #8993a0;border-radius:6px;background:white;color:inherit}button{background:#14263e;color:white;margin-top:20px;cursor:pointer}fieldset{border:1px solid #cbd0d5;border-radius:8px;background:white;margin:16px 0;padding:16px}legend{font-weight:700} .notice{border-left:4px solid #b68c36;padding:12px;background:#fff8e6} :focus-visible{outline:3px solid #b68c36;outline-offset:3px}[hidden]{display:none!important}dt{font-weight:700}dd{margin:0 0 12px;overflow-wrap:anywhere}
+#confirmation{overflow-wrap:anywhere;font-family:monospace}#finish{background:white;color:#14263e;border:1px solid #14263e}
+@media print{
+ body{background:white;color:black;font-size:11pt}
+ body:has(#receipt:not([hidden])) main>:not(#receipt),header p,button{display:none!important}
+ #accepted dl{display:grid;grid-template-columns:30% 70%;gap:5px}
+ #accepted dd{margin:0}
+}
+fieldset{margin:8px 0;padding:8px}#groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px}#confirmation{font-size:.9rem}fieldset{min-width:0}</style></head><body><header><h1>OB Memorial Fantasy Football</h1><p>Practice only · Weekly entry</p></header><main><p class="notice">Sample picks only. No contest entry or email will be created.</p><select hidden id="week"><option value="">Choose a competition</option></select><p id="status" role="status" aria-live="polite"></p><form id="entry" hidden><h2 id="heading"></h2><p id="deadline"></p><input type="hidden" id="name" value="Practice Player"><input type="hidden" id="email" value="practice@example.invalid"><h2>Your selections</h2><p id="progress" aria-live="polite"></p><div id="groups"></div><div id="bonus"></div><button>Review entry</button></form><section id="review" hidden><h2>Review your entry</h2><div id="summary"></div><button id="back">Edit selections</button><div id="challenge"></div><button id="send" disabled>Submit practice entry</button><p id="submitStatus" role="status"></p></section><section id="receipt" hidden><h2>Practice passed</h2><p>Practice receipt number</p><p id="confirmation"></p><p>Save this receipt before leaving this page.</p><div id="accepted"></div><button id="print" type="button">Print or save PDF</button><button id="finish" type="button">Clear receipt and start over</button></section></main><script type="module">const $=id=>document.getElementById(id);let current=null,generation=0,pending=null,busy=false,widget=null,token="";
+const status=s=>$('status').textContent=s;
+
+const config={endpoint:'https://tzjxlyllodwhuypzmmfa.supabase.co/functions/v1/ob-entry-practice',turnstileSiteKey:'0x4AAAAAAG4ATybjFsKi3rL1'};
+const uuid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const groups=['QB','QB','RB','RB','RB','RB','WR','WR','WR','WR','TE','K','NFC defense','AFC defense'].map((label,i)=>({
+ id:uuid(10+i),group_number:i+1,label,required_picks:1,
+ options:['A','B'].map((v,j)=>({id:uuid(100+2*i+j),name:label+' '+(i+1)+v}))
+}));
+async function rpc(){return {groups,bonus_questions:[{id:uuid(2),prompt:'Sunday night combined score prediction'}]}}
+function el(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
+function option(value,label){const e=el('option',label);e.value=value;return e}
+function progress(){const n=[...$('groups').querySelectorAll('select')].filter(x=>x.value).length;$('progress').textContent=`${n} of 14 selections completed`}
+function render(data){if(!data||!Array.isArray(data.groups)||data.groups.length!==14||data.groups.some(g=>g.required_picks!==1||!g.options?.length)||data.bonus_questions?.length!==1)throw Error('This competition is not ready for entry');current=data;$('heading').textContent=data.name||'Weekly entry';$('deadline').textContent=data.deadline_at?'Deadline: '+new Date(data.deadline_at).toLocaleString('en-US',{timeZone:'America/New_York',timeZoneName:'short'}):'';$('groups').replaceChildren();$('bonus').replaceChildren();for(const g of [...data.groups].sort((a,b)=>a.group_number-b.group_number)){const f=el('fieldset');f.append(el('legend',`Group ${g.group_number??g.number} — ${g.label}`));const s=el('select');s.required=true;s.dataset.group=g.id;s.setAttribute('aria-label',`Group ${g.group_number??g.number} selection`);s.append(option('','Choose one'));for(const o of g.options)s.append(option(o.id,[o.name,o.position,o.team_abbreviation].filter(Boolean).join(' · ')));s.addEventListener('change',progress);f.append(s);$('groups').append(f)}const b=data.bonus_questions[0];const l=el('label',b.prompt);l.htmlFor='prediction';const input=el('input');Object.assign(input,{id:'prediction',type:'number',min:'0',max:'999',step:'1',required:true});$('bonus').append(l,input);progress();$('entry').hidden=false}
+$('week').addEventListener('change',async()=>{const n=++generation;current=null;pending=null;clearDetails();resetChallenge();$('receipt').hidden=true;$('entry').hidden=true;$('review').hidden=true;if(!$('week').value){status('');return}status('Loading competition…');try{const d=await rpc('get_open_entry_form',{p_week_id:$('week').value});if(n!==generation)return;render(d);status('')}catch(e){if(n===generation)status(e.message)}});
+$('entry').addEventListener('submit',e=>{e.preventDefault();if(!current||!$('entry').reportValidity())return;if(!$('name').value.trim()){status('Enter a participant name.');$('name').focus();return}status('');const d=el('dl');const add=(k,v)=>d.append(el('dt',k),el('dd',v));add('Name',$('name').value.trim());add('Email',$('email').value.trim());for(const s of $('groups').querySelectorAll('select'))add(s.getAttribute('aria-label'),s.selectedOptions[0].textContent);add('Bonus prediction',$('prediction').value);pending={week:$('week').value,name:$('name').value.trim(),email:$('email').value.trim(),options:[...$('groups').querySelectorAll('select')].map(s=>s.value),bonus:{[current.bonus_questions[0].id]:Number($('prediction').value)}};$('summary').replaceChildren(d);prepareChallenge();$('entry').hidden=true;$('review').hidden=false;$('review').scrollIntoView()});$('back').onclick=()=>{pending=null;resetChallenge();$('review').hidden=true;$('entry').hidden=false};
+
+$('week').replaceChildren(option(uuid(1),'Practice week'));
+const enabled=()=>true;
+function resetChallenge(){token='';$('send').disabled=true;if(widget!==null&&window.turnstile){window.turnstile.remove(widget);widget=null;}$('challenge').replaceChildren();}
+let loading;
+async function prepareChallenge(){
+ resetChallenge();
+ const message=$('submitStatus'),snapshot=pending;
+ if(!enabled()){message.textContent='Submission is disabled in this development version.';return}
+ message.textContent='Loading verification…';
+ const fail=()=>{
+  if(snapshot!==pending)return;
+  token='';$('send').disabled=true;
+  message.textContent='Verification unavailable. Edit your selections and review again to retry.';
+ };
+ try{
+  if(!window.turnstile){
+   loading??=new Promise((resolve,reject)=>{
+    const script=el('script');
+    script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.onload=resolve;script.onerror=()=>{script.remove();loading=null;reject()};
+    document.head.append(script);
+   });
+   await loading;
+  }
+  if(snapshot!==pending)return;
+  message.textContent='Complete verification to submit.';
+  widget=window.turnstile.render('#challenge',{
+   sitekey:config.turnstileSiteKey,action:'practice_entry',size:'flexible',
+   callback:t=>{if(snapshot!==pending)return;token=t;$('send').disabled=busy;message.textContent='Verification passed.'},
+   'expired-callback':fail,'error-callback':fail
+  });
+ }catch{fail()}
+}
+function clearDetails(){
+ $('entry').reset();
+ $('summary').replaceChildren();
+ $('confirmation').textContent='';
+ $('accepted').replaceChildren();
+ $('submitStatus').textContent='';
+}
+function receipt(snapshot,id){
+ const details=el('dl');
+ const add=(label,value)=>details.append(el('dt',label),el('dd',value));
+ add('Competition',$('week').selectedOptions[0].textContent);
+ add('Participant',snapshot.name);
+ for(const group of [...current.groups].sort((a,b)=>a.group_number-b.group_number)){
+  const choice=group.options.find(o=>snapshot.options.includes(o.id));
+  add('Group '+group.group_number,[choice.name,choice.position,choice.team_abbreviation].filter(Boolean).join(' · '));
+ }
+ add(current.bonus_questions[0].prompt,Object.values(snapshot.bonus)[0]);
+ clearDetails();
+ $('confirmation').textContent=id;
+ $('accepted').append(details);
+ $('review').hidden=true;
+ $('receipt').hidden=false;
+ $('receipt').scrollIntoView();
+}
+$('print').onclick=()=>window.print();
+$('finish').onclick=()=>{
+ 
+ $('week').dispatchEvent(new Event('change'));
+ $('week').focus();
+};
+$('send').onclick=async()=>{
+ if(!enabled()||!pending||!token||busy)return;
+ const snapshot=pending;
+ busy=true;
+ $('send').disabled=$('back').disabled=$('week').disabled=true;
+ $('submitStatus').textContent='Submitting…';
+ let message='Confirmation unavailable. Check with the organizer before trying again.';
+ try{
+  const r=await fetch(config.endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
+   credentials:'omit',redirect:'error',signal:AbortSignal.timeout(20000),body:JSON.stringify({...snapshot,token})});
+  if(r.status===409)message='Practice entry not accepted. Check the competition and whether you already entered this week. Contact the organizer if unsure.';
+  if(r.status===429)message='Verification failed or too many attempts. Wait before trying again.';
+  if(r.status!==201)return;
+  const data=await r.json();
+  if(typeof data.confirmation!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data.confirmation))return;
+  receipt(snapshot,data.confirmation);
+  pending=null;
+ }catch{
+  // A lost response may follow a successful write. Never replay automatically.
+ }finally{
+  if(pending)$('submitStatus').textContent=message;
+  resetChallenge();
+  busy=false;
+  $('back').disabled=$('week').disabled=false;
+ }
+};
+$('week').dispatchEvent(new Event('change'));</script></body></html>

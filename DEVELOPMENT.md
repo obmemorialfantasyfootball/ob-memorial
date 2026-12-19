@@ -103,3 +103,7 @@ Preview check.html calls ob-entry-check V1 with action entry_check. No database 
 ## Owner verification passed
 
 Owner confirmed the live Turnstile check passed. Next verify ENTRY_RATE_SECRET and test the weekly form with synthetic data before opening submissions. No public cutover.
+
+## Practice entry and rate configuration
+
+Saved ENTRY_RATE_SECRET in OB Edge Function Secrets. The readiness response changed from false to true. The anonymous practice handler accepts synthetic options only, uses its own shared bucket and issues a temporary receipt without entering the contest. The deployed service returned 429 on an invalid token. The browser exposed a Turnstile initialization error. Both forms now call render directly after script load. The production submission gates remain closed.

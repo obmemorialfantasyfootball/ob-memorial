@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+const host='obmemorialfantasyfootball.github.io';
+let run,calls=[];
+globalThis.Deno={serve:f=>run=f,env:{get:k=>({TURNSTILE_HOSTNAME:host,TURNSTILE_SECRET_KEY:'test',SUPABASE_URL:'https://example.invalid',SUPABASE_SERVICE_ROLE_KEY:'fixture'})[k]}};
+globalThis.fetch=async url=>{
+ calls.push(url);
+ if(url==='https://challenges.cloudflare.com/turnstile/v0/siteverify')return Response.json({success:true,hostname:host,action:'practice_entry'});
+ assert.equal(url,'https://example.invalid/rest/v1/rpc/consume_submission_limit');
+ return Response.json(true);
+};
+await import('../ob-public-entry/server/practice.ts');
+const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const data={week:id(1),name:'Practice Player',email:'practice@example.invalid',options:Array.from({length:14},(_,i)=>id(100+2*i)),bonus:{[id(2)]:42},token:'invalid-practice-token'};
+const post=x=>run(new Request('https://example.invalid',{method:'POST',headers:{origin:'https://'+host,'content-type':'application/json'},body:JSON.stringify(x)}));
+assert.equal((await post({...data,email:'other@example.invalid'})).status,429);
+assert.equal((await post({...data,options:data.options.slice(1)})).status,400);
+assert.equal(calls.length,0);
+assert.equal((await post(data)).status,201);
+assert.equal(calls.length,2);
+console.log(JSON.stringify(data));

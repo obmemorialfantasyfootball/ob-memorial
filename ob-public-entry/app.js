@@ -12,7 +12,36 @@ $('entry').addEventListener('submit',e=>{e.preventDefault();if(!current||!$('ent
 
 const enabled=()=>config.submissionEnabled===true&&config.endpoint===config.url+'/functions/v1/ob-weekly-entry'&&config.url.startsWith('https://')&&!!config.turnstileSiteKey;
 function resetChallenge(){token='';$('send').disabled=true;if(widget!==null&&window.turnstile){window.turnstile.remove(widget);widget=null;}$('challenge').replaceChildren();}
-async function prepareChallenge(){resetChallenge();$('submitStatus').textContent='Submission is disabled in this development version.';if(!enabled())return;$('submitStatus').textContent='Loading verification…';const snapshot=pending;try{if(!window.turnstile){await new Promise((resolve,reject)=>{const script=el('script');script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.onload=resolve;script.onerror=reject;document.head.append(script);});}if(snapshot!==pending)return;window.turnstile.ready(()=>{if(snapshot!==pending)return;widget=window.turnstile.render('#challenge',{sitekey:config.turnstileSiteKey,action:'entry',callback:t=>{if(snapshot!==pending)return;token=t;$('send').disabled=busy;},'expired-callback':()=>{token='';$('send').disabled=true;},'error-callback':()=>{token='';$('send').disabled=true;}});$('submitStatus').textContent='Complete verification to submit.';});}catch{$('submitStatus').textContent='Verification unavailable. Please reload.';}}
+let loading;
+async function prepareChallenge(){
+ resetChallenge();
+ const message=$('submitStatus'),snapshot=pending;
+ if(!enabled()){message.textContent='Submission is disabled in this development version.';return}
+ message.textContent='Loading verification…';
+ const fail=()=>{
+  if(snapshot!==pending)return;
+  token='';$('send').disabled=true;
+  message.textContent='Verification unavailable. Edit your selections and review again to retry.';
+ };
+ try{
+  if(!window.turnstile){
+   loading??=new Promise((resolve,reject)=>{
+    const script=el('script');
+    script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.onload=resolve;script.onerror=()=>{script.remove();loading=null;reject()};
+    document.head.append(script);
+   });
+   await loading;
+  }
+  if(snapshot!==pending)return;
+  message.textContent='Complete verification to submit.';
+  widget=window.turnstile.render('#challenge',{
+   sitekey:config.turnstileSiteKey,action:'entry',size:'flexible',
+   callback:t=>{if(snapshot!==pending)return;token=t;$('send').disabled=busy;message.textContent='Verification passed.'},
+   'expired-callback':fail,'error-callback':fail
+  });
+ }catch{fail()}
+}
 if(enabled())document.querySelector('.notice').textContent='One entry per email address each week. Review all 14 picks and your bonus before submitting.';
 function clearDetails(){
  $('entry').reset();

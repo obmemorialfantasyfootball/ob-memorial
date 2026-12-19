@@ -28,7 +28,7 @@ with sync_playwright() as driver:
      return route.fulfill(content_type='application/javascript',body=config.replace('submissionEnabled:false','submissionEnabled:true'))
     return route.continue_()
    if req.url.startswith('https://challenges.cloudflare.com/'):
-    return route.fulfill(content_type='application/javascript',body="window.turnstile={ready:f=>f(),render:(a,b)=>{b.callback('mock');return 1},remove:()=>{}}")
+    return route.fulfill(content_type='application/javascript',body="window.turnstile={render:(a,b)=>{b.callback('mock');return 1},remove:()=>{}}")
    key=req.url.split('/')[-1]
    status=200
    if key=='get_open_contests':data=[dict(week_id=week,season='Test',name='Week 1')]

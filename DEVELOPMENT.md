@@ -99,3 +99,7 @@ Weekly development form configured with the supplied public key. Submission rema
 ## Turnstile test page
 
 Preview check.html calls ob-entry-check V1 with action entry_check. No database or email path. Supabase rejected the invalid token with 422. User verification pending. Entry activation stays off. Confirm ENTRY_RATE_SECRET before enabling weekly intake.
+
+## Owner verification passed
+
+Owner confirmed the live Turnstile check passed. Next verify ENTRY_RATE_SECRET and test the weekly form with synthetic data before opening submissions. No public cutover.

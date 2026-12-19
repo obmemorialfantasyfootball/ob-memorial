@@ -129,3 +129,11 @@ The rollback test exercised default hiding, duplicate and email alias rejection,
 Three synthetic weekly entries produced exactly three jobs in the OB rollback test. The test simulated early and repeated notifications, a bounce followed by stale delivery, retry delay, stale attempts and an uncertain send held for review. The admin counts matched. Node replay against mocked database and provider transports matched all three receipt numbers, recipients, predictions and 42 picks. No test data persisted.
 
 Both V1 confirmation functions were deployed to the OB project. Both live /status checks returned enabled=false. Provider delivery, sender verification, scheduling and live intake remain off. The worker claims one job at a time and stops on recording failure. Node and Deno tests passed. The public standings preview also returned the expected empty state in a signed-out browser.
+
+## Gmail confirmation path
+
+The organizer selected the existing OB Gmail account. A private Apps Script polls the locked ob-gmail-confirmations V1 function. No public web app, shared password, or service key in Apps Script. MailApp records a successful handoff as sent only. No inbox delivery or bounce tracking. The separate Resend workers stay disabled.
+
+Install ob-gmail/Code.gs and appsscript.json under the OB account. Run checkSetup to confirm quota and read only the public client ID for OB_SCRIPT_CLIENT_ID. Keep delivery locked until an authorized owner test. Never copy a Google identity token to logs. After approval and activation, startConfirmations installs a five-minute trigger and stopConfirmations removes it. The script checks quota before each claim and leaves excess jobs pending. Never enable both transports.
+
+Node tests/gmail-flow.mjs with the synthetic confirmation rollback array on stdin verified 42 selections, recipient checks, quota deferral and uncertain send handling. Deno type check passed using local jose 6.3.1. The development database was empty of entries and email jobs after testing.

@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {fromEnvironment} from './adapter.mjs';
+const env={ENTRY_RATE_SECRET:'test-only-secret-32-characters-long',SUPABASE_URL:'https://example.invalid',SUPABASE_SERVICE_ROLE_KEY:'test-only',ENTRY_ORIGIN:'https://example.org',ENTRY_ENABLED:'true',TURNSTILE_SECRET_KEY:'test',TURNSTILE_HOSTNAME:'example.org'};
+const id=n=>`00000000-0000-4000-8000-${String(n).padStart(12,'0')}`;
+const body={week:id(1),name:'Test',email:'test@example.invalid',options:Array.from({length:14},(_,i)=>id(i+2)),bonus:{[id(20)]:44},token:'test-token'};
+const req=(b=body)=>new Request('https://example.invalid',{method:'POST',headers:{Origin:env.ENTRY_ORIGIN,'Content-Type':'application/json'},body:JSON.stringify(b)});
+let calls=0;const run=(v,e=env)=>fromEnvironment(k=>e[k],async url=>{calls++;return Response.json(url.includes('siteverify')?v:url.includes('consume_submission_limit')?true:id(99))});
+assert.equal((await run({success:true,hostname:'example.org',action:'entry'})(req())).status,201);
+assert.equal(calls,3);
+for(const v of [{success:false},{success:true,hostname:'wrong',action:'entry'},{success:true,hostname:'example.org',action:'wrong'}])assert.equal((await run(v)(req())).status,429);
+assert.equal((await run({})(req({...body,token:''}))).status,429);
+assert.equal((await run({}, {...env,TURNSTILE_SECRET_KEY:''})(req())).status,503);
+console.log('7 assertions passed');

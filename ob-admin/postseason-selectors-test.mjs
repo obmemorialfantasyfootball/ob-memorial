@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {participantOptions} from './postseason-invitations.mjs';
+const id='00000000-0000-0000-0000-000000000001';
+assert.deepEqual(participantOptions([{participant_id:id,participant_name:'Alex',submitted:true}]),[{id,label:'Alex (submitted)'}]);
+assert.equal(participantOptions([{participant_id:id,participant_name:'Alex',submitted:false}])[0].label,'Alex (pending)');
+assert.deepEqual(participantOptions([]),[]);
+assert.throws(()=>participantOptions(null));
+assert.throws(()=>participantOptions([{participant_id:'bad',participant_name:'Alex'}]));
+assert.throws(()=>participantOptions([{participant_id:id,participant_name:''}]));
+assert.throws(()=>participantOptions(Array(2).fill({participant_id:id,participant_name:'Alex'})));
+console.log('7 selector assertions passed');

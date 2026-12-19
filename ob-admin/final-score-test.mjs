@@ -1,0 +1,16 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {parseFinalScore,shutoutCredits,importReviewedFinalScore} from './final-score.mjs';
+const expected={external_game_id:'1',home:'KC',away:'BUF',kickoff_at:'2026-12-20T18:00:00.000Z'};
+const fixture=()=>({events:[{id:'1',date:'2026-12-20T18:00Z',competitions:[{status:{type:{completed:true,state:'post',name:'STATUS_FINAL'}},competitors:[{homeAway:'home',team:{abbreviation:'KC'},score:'24'},{homeAway:'away',team:{abbreviation:'BUF'},score:'0'}]}]}]});
+const uid='00000000-0000-4000-8000-000000000001';
+const args=()=>({payload:fixture(),expected,week:uid,game:uid,enabled:true,reviewed:true,reason:'Reviewed',rpc:async()=>({data:null,error:null})});
+test('final score',()=>assert.equal(parseFinalScore(fixture(),expected).home_score,24));
+test('home shutout',()=>assert.equal(shutoutCredits(parseFinalScore(fixture(),expected))[0].team,'KC'));
+test('away shutout',()=>assert.equal(shutoutCredits({...expected,home_score:0,away_score:3})[0].team,'BUF'));
+test('no shutout',()=>assert.deepEqual(shutoutCredits({...expected,home_score:3,away_score:3}),[]));
+test('zero tie requires review',()=>assert.throws(()=>shutoutCredits({...expected,home_score:0,away_score:0})));
+for(const [name,mutate] of [['not final',p=>p.events[0].competitions[0].status.type.completed=false],['canceled',p=>p.events[0].competitions[0].status.type.name='STATUS_CANCELED'],['fractional',p=>p.events[0].competitions[0].competitors[0].score=1.5],['negative',p=>p.events[0].competitions[0].competitors[0].score=-1],['missing score',p=>delete p.events[0].competitions[0].competitors[0].score],['wrong kickoff',p=>p.events[0].date='2026-12-20T19:00Z'],['wrong team',p=>p.events[0].competitions[0].competitors[0].team.abbreviation='DEN'],['wrong id',p=>p.events[0].id='2'],['duplicate game',p=>p.events.push(p.events[0])]])test(name,()=>{const p=fixture();mutate(p);assert.throws(()=>parseFinalScore(p,expected));});
+test('review required',async()=>assert.rejects(importReviewedFinalScore({...args(),reviewed:false})));
+test('disabled',async()=>assert.rejects(importReviewedFinalScore({...args(),enabled:false})));
+test('exact RPC and proposed credit',async()=>{const a=args();a.rpc=async(n,p)=>{assert.equal(n,'admin_record_final_game_score');assert.deepEqual(p,{p_week:uid,p_game:uid,p_home:24,p_away:0,p_reason:'Reviewed'});return {data:null,error:null};};assert.equal((await importReviewedFinalScore(a)).proposedShutoutCredits.length,1);});
+test('uncertain error',async()=>assert.rejects(importReviewedFinalScore({...args(),rpc:async()=>{throw Error('network')}}),/Uncertain/));
+test('unexpected response',async()=>assert.rejects(importReviewedFinalScore({...args(),rpc:async()=>({data:true})}),/Uncertain/));

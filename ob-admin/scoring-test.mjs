@@ -1,0 +1,18 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {normalizeScoringCredits as norm} from './scoring.mjs';
+const base={play_id:'1',event_type:'passing_td',team:'KC',player_id:'qb',yards:30};const run=(...r)=>norm(r,'KC','BUF');
+test('passing credit',()=>assert.equal(run(base)[0].yards,30));
+test('receiver separate',()=>assert.notEqual(...run(base,{...base,event_type:'receiving_td',player_id:'wr'}).map(x=>x.external_id)));
+test('two point distinct players',()=>assert.equal(run({...base,event_type:'two_point_conversion',yards:null},{...base,event_type:'two_point_conversion',yards:null,player_id:'wr'}).length,2));
+test('duplicate rejected',()=>assert.throws(()=>run(base,base)));
+test('unknown team',()=>assert.throws(()=>run({...base,team:'DAL'})));
+test('unknown event',()=>assert.throws(()=>run({...base,event_type:'unknown'})));
+test('100 yard touchdown rejected',()=>assert.throws(()=>run({...base,yards:100})));
+test('fraction rejected',()=>assert.throws(()=>run({...base,yards:2.5})));
+test('negative rejected',()=>assert.throws(()=>run({...base,yards:-1})));
+test('missing player rejected',()=>assert.throws(()=>run({...base,player_id:null})));
+test('defense credit',()=>assert.equal(run({...base,event_type:'defense_return_td',player_id:null})[0].player_id,null));
+test('defense player rejected',()=>assert.throws(()=>run({...base,event_type:'defense_return_td'})));
+test('safety',()=>assert.equal(run({...base,event_type:'safety',player_id:null,yards:null})[0].yards,null));
+test('fixed event distance rejected',()=>assert.throws(()=>run({...base,event_type:'extra_point'})));
+test('long field goal',()=>assert.equal(run({...base,event_type:'field_goal',yards:65})[0].yards,65));
+test('empty batch rejected',()=>assert.throws(()=>run()));

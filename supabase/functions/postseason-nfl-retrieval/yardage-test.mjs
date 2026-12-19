@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';import {extractYardage} from './yardage.mjs';
+const expected={external_game_id:'1',home:'KC',away:'BUF',kickoff_at:'2026-01-11T18:00:00Z'};
+const roster=[{external_id:'11',player_id:'11111111-1111-1111-1111-111111111111',team:'KC'},{external_id:'22',player_id:'22222222-2222-2222-2222-222222222222',team:'BUF'}];
+const payload={header:{id:'1',competitions:[{id:'1',date:expected.kickoff_at,status:{type:{completed:true,state:'post',name:'STATUS_FINAL'}},competitors:['home','away'].map((side,i)=>({homeAway:side,team:{id:String(i+1),abbreviation:expected[side]},score:'21'}))}]},scoringPlays:[],boxscore:{players:roster.map(r=>({team:{abbreviation:r.team},statistics:['passing','rushing','receiving'].map((name,i)=>({name,labels:['ATT','YDS'],athletes:[{athlete:{id:r.external_id},stats:['1',['275','-3','10'][i]]}]}))}))}};
+const run=p=>extractYardage({payload:p,expected,roster});let v=run(payload);assert.equal(v.rows[0].passing,275);assert.equal(v.rows[0].rushing,-3);assert.equal(v.rows[0].receiving,10);assert.equal(v.readyForImport,false);assert.equal(v.issues.length,0);
+let p=structuredClone(payload);p.boxscore.players[0].statistics.pop();v=run(p);assert.equal(v.rows[0].receiving,null);assert.equal(v.issues.length,1);
+p=structuredClone(payload);p.boxscore.players[0].statistics[0].athletes[0].athlete.id='22';assert.throws(()=>run(p),/Unmapped/);
+p=structuredClone(payload);p.boxscore.players[0].statistics[0].athletes[0].stats[1]='--';assert.throws(()=>run(p),/Invalid yardage/);
+p=structuredClone(payload);p.boxscore.players[0].statistics[0].athletes.push(p.boxscore.players[0].statistics[0].athletes[0]);assert.throws(()=>run(p),/duplicate/);
+p=structuredClone(payload);p.header.id='2';assert.throws(()=>run(p),/identity/);console.log('11 yardage assertions passed');

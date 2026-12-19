@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';import {reviewRecipients} from './recipient-review.mjs';
+const expected={external_game_id:'123',home:'KC',away:'BUF',kickoff_at:'2025-10-05T17:00:00Z'};
+const payload={header:{id:'123',competitions:[{id:'123',date:expected.kickoff_at,status:{type:{completed:true,state:'post',name:'STATUS_FINAL'}},competitors:[{homeAway:'home',team:{id:'12',abbreviation:'KC'},score:'6'},{homeAway:'away',team:{id:'2',abbreviation:'BUF'},score:'0'}]}]},scoringPlays:[{id:'1',team:{id:'12'},type:{text:'Passing Touchdown'},text:'Example touchdown'}]};
+const a={id:'1',team:'KC',source_type:'Passing Touchdown',source_text:'Example touchdown',kind:'passing_td',yards:35,participants:{passer:'11',receiver:'22'}};
+const args={payload,expected,assignments:[a],roster:[{external_id:'11',team:'KC'},{external_id:'22',team:'KC'},{external_id:'33',team:'BUF'}],reviewed:true};
+import {proposeAssignments} from './structured-identification.mjs';
+const e={...a,recipients:[{role:'passer',player_id:'11'},{role:'receiver',player_id:'22'}]};
+const base={...args,evidence:[e]};
+import {previewGame} from './game-preview.mjs';
+const result=previewGame(base);assert.equal(result.readyForReview,true);assert.equal(result.credits.length,3);assert.equal(result.credits.filter(c=>c.event_type==='shutout').length,1);assert.equal(result.requiresHumanReview,true);
+assert.equal(previewGame({...base,evidence:[]}).credits.length,0);
+const wrong=structuredClone(base);wrong.payload.header.competitions[0].competitors[0].score='7';assert.equal(previewGame(wrong).readyForReview,false);
+const early=structuredClone(base);early.expected.kickoff_at='2025-10-05T15:00:00Z';early.payload.header.competitions[0].date=early.expected.kickoff_at;assert.throws(()=>previewGame(early),/Ineligible/);
+const zero=structuredClone(base);zero.payload.header.competitions[0].competitors[0].score='0';zero.payload.scoringPlays=[];zero.evidence=[];assert.equal(previewGame(zero).readyForReview,false);
+console.log('Game preview: 8 assertions passed');

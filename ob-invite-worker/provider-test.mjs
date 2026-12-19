@@ -1,0 +1,8 @@
+import assert from 'node:assert/strict';import {invitationSender} from './provider.mjs';import {run} from './worker.mjs';
+const id='00000000-0000-4000-8000-000000000001',message={to:'test@example.invalid',subject:'Test',text:'Private link',idempotencyKey:id};
+const make=fetcher=>invitationSender({apiKey:'fake',from:'test@example.invalid',fetcher});let req;
+assert.deepEqual(await make(async(u,o)=>{req={u,o};return new Response('{"id":"provider-id"}');})(message),{status:'accepted',id:'provider-id'});
+assert.equal(req.u,'https://api.resend.com/emails');assert.equal(req.o.headers['Idempotency-Key'],'postseason-invitation-'+id);assert.equal(req.o.redirect,'error');assert.deepEqual(JSON.parse(req.o.body).to,[message.to]);
+for(const [code,status] of [[429,'failed'],[422,'failed'],[401,'failed'],[409,'uncertain'],[500,'uncertain']])assert.equal((await make(async()=>new Response('',{status:code}))(message)).status,status);
+assert.equal((await make(async()=>{throw Error('network')})(message)).status,'uncertain');assert.equal((await make(async()=>new Response('{}'))(message)).status,'uncertain');await assert.rejects(make(async()=>{throw Error('unexpected')})({...message,idempotencyKey:'bad'}));
+let calls=[];const rpc=async(n,a)=>{calls.push([n,a]);return n.startsWith('claim')?{delivery_id:id,season_id:id,name:'Fixture',email:message.to}:null};assert.equal(await run({rpc,send:make(async()=>new Response('{"id":"provider-id"}')),base:'https://example.invalid/draft/',enabled:true}),'accepted');assert.equal(calls.at(-1)[1].p_provider_id,'provider-id');console.log('15 provider assertions passed');

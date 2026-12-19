@@ -1,0 +1,2 @@
+export function champion(value){const rows=Array.isArray(value)?value:value?.standings;if(!Array.isArray(rows)||rows.length!==10)return null;const winners=rows.filter(x=>(x.rank??x.provisional_rank)===1);if(winners.length!==1)return null;const w=winners[0];return typeof w.participant_name==='string'&&w.participant_name.trim()&&typeof w.total==='number'&&Number.isFinite(w.total)?{name:w.participant_name,points:w.total}:null;}
+export function formatPoints(n){return typeof n==='number'&&Number.isFinite(n)?new Intl.NumberFormat('en-US',{maximumFractionDigits:4}).format(n):'—';}

@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';import {normalizePlayers,normalizeRoster} from './players.mjs';import {importPlayers,importRoster} from './player-import.mjs';
+let n=0;async function test(name,fn){await fn();console.log('PASS',name);n++;}
+const p={external_id:'1',name:' Test ',position:'qb'},r={external_id:'1',team:'KC'},id='11111111-1111-1111-1111-111111111111',tid='22222222-2222-2222-2222-222222222222';
+await test('normalize player',()=>assert.deepEqual(normalizePlayers([p]),[{external_id:'1',name:'Test',position:'QB'}]));
+for(const [name,rows] of [['duplicate',[p,p]],['empty',[]],['bad position',[{...p,position:'BAD'}]],['missing name',[{...p,name:null}]],['control characters',[{...p,name:'a\nb'}]],['oversize',Array(501).fill(p)]])await test(name,()=>assert.throws(()=>normalizePlayers(rows)));
+await test('same name distinct',()=>assert.equal(normalizePlayers([p,{...p,external_id:'2'}]).length,2));
+await test('team alias',()=>assert.equal(normalizeRoster([{...r,team:'JAC'}],'JAX','KC')[0].team,'JAX'));
+for(const [name,rows,h,a] of [['wrong team',[r],'BUF','DAL'],['duplicate roster',[r,r],'KC','BUF'],['same teams',[r],'KC','KC'],['oversize roster',Array(201).fill(r),'KC','BUF']])await test(name,()=>assert.throws(()=>normalizeRoster(rows,h,a)));
+const rpc=async(name,args)=>{assert.equal(name,'admin_import_player_batch');assert.equal(args.p_players[0].name,'Test');return {data:{inserted:1,unchanged:0,conflicts:0,players:[{external_id:'1',player_id:id,status:'inserted'}]}}};
+await test('player import',async()=>assert.equal((await importPlayers({rows:[p],enabled:true,rpc})).inserted,1));
+await test('disabled',()=>assert.rejects(importPlayers({rows:[p],rpc})));await test('malformed result',()=>assert.rejects(importPlayers({rows:[p],enabled:true,rpc:async()=>({data:{}})}),/Uncertain/));await test('network failure',()=>assert.rejects(importPlayers({rows:[p],enabled:true,rpc:async()=>{throw Error('network')}}),/Uncertain/));
+const cfg={rows:[r],home:'KC',away:'BUF',game:id,playerIds:new Map([['1',id]]),teamIds:new Map([['KC',tid]]),enabled:true,rpc:async(name,args)=>{assert.equal(name,'admin_import_roster_batch');assert.deepEqual(args.p_roster,[{player_id:id,team_id:tid}]);return {data:{inserted:1,unchanged:0,conflicts:0,players:[{player_id:id,team_id:tid,status:'inserted'}]}}}};
+await test('roster import',async()=>assert.equal((await importRoster(cfg)).inserted,1));await test('missing mapping',()=>assert.rejects(importRoster({...cfg,playerIds:new Map()})));await test('wrong returned team',()=>assert.rejects(importRoster({...cfg,rpc:async()=>({data:{inserted:1,unchanged:0,conflicts:0,players:[{player_id:id,team_id:id,status:'inserted'}]}})}),/Uncertain/));console.log(`${n} passed`);

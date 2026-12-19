@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {extractScoringPlays as extract} from './extraction.mjs';
+const base={home:'KC',away:'BUF',home_score:8,away_score:0,plays:[{id:'1',team:'KC',kind:'passing_td',yards:35,participants:{passer:'a',receiver:'b'}},{id:'2',team:'KC',kind:'two_point_pass',participants:{passer:'a',receiver:'b'}}]};
+test('multiple recipients and NFL reconciliation',()=>{const r=extract(base);assert.equal(r.rows.length,4);assert.equal(r.totals.KC,8);assert.equal(r.readyForReview,true)});
+test('missing receiver removes entire play',()=>{const r=extract({...base,plays:[{...base.plays[0],participants:{passer:'a'}}]});assert.equal(r.rows.length,0);assert.equal(r.readyForReview,false)});
+test('duplicate play rejected',()=>assert.throws(()=>extract({...base,plays:[base.plays[0],base.plays[0]]})));
+test('unsupported play flagged',()=>assert.equal(extract({...base,plays:[{...base.plays[0],kind:'unknown'}]}).readyForReview,false));
+test('wrong team rejected',()=>assert.throws(()=>extract({...base,plays:[{...base.plays[0],team:'DAL'}]})));
+test('score mismatch flagged',()=>assert.equal(extract({...base,home_score:9}).readyForReview,false));
+test('return credits both recipients',()=>{const r=extract({...base,home_score:6,plays:[{id:'3',team:'KC',kind:'return_td',yards:40,participants:{returner:'a'}}]});assert.equal(r.rows.length,2);assert.equal(r.readyForReview,true)});
+test('fractional distance flagged',()=>assert.equal(extract({...base,plays:[{...base.plays[0],yards:1.5}]}).readyForReview,false));

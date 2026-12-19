@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {importReviewedScoring as run} from './scoring-import.mjs';
+const id=n=>`00000000-0000-0000-0000-${String(n).padStart(12,'0')}`;
+const base={rows:[{play_id:'1',event_type:'passing_td',team:'KC',player_id:'p',yards:35},{play_id:'2',event_type:'safety',team:'BUF'}],players:[{external_id:'p',name:'Test QB',position:'QB'}],home:'KC',away:'BUF',week:id(1),game:id(2),teamIds:new Map([['KC',id(3)],['BUF',id(4)]]),enabled:true,reviewed:true};
+let calls=[];const rpc=async(name,args)=>{calls.push(name);if(name==='admin_lookup_player_ids')return {data:[{external_id:'p',player_id:id(5),name:'Test QB',position:'QB'}]};assert.equal(args.p_credits[0].player_id,id(5));assert.equal(args.p_credits[1].player_id,null);return {data:{processed:2,credits:args.p_credits.map((c,i)=>({...c,event_id:id(10+i)}))}}};
+assert.equal((await run({...base,rpc})).processed,2);assert.deepEqual(calls,['admin_lookup_player_ids','admin_import_scoring_batch']);
+for(const [patch,pattern] of [[{enabled:false},/reviewed/i],[{reviewed:false},/reviewed/i],[{week:'bad'},/reviewed/i],[{players:[]},/player/i],[{teamIds:new Map()},/team/i],[{rows:Array.from({length:201},(_,i)=>({play_id:String(i),event_type:'safety',team:'KC'}))},/200/]])await assert.rejects(run({...base,rpc,...patch}),pattern);
+for(const response of [{error:'failure'},{data:{processed:2,credits:[]}},{data:{processed:2,credits:[{event_id:id(8)},{event_id:id(9)}]}}])await assert.rejects(run({...base,rpc:async(n,a)=>n==='admin_lookup_player_ids'?rpc(n,a):response}),/Uncertain/);
+await assert.rejects(run({...base,rpc:async(n,a)=>{if(n==='admin_lookup_player_ids')return rpc(n,a);throw Error('network');}}),/Uncertain/);
+console.log('12 scoring import checks passed');

@@ -1,0 +1,3 @@
+import assert from 'node:assert/strict';import {buildReceipt} from './receipt.mjs';
+const x={name:'Test',email:'test@example.invalid',week:'Week 1',confirmation:'test-id',picks:Array.from({length:14},(_,i)=>({group:14-i,name:'Player '+(14-i)})),bonus:44};
+const r=buildReceipt(x);assert.equal(r.to,x.email);assert.ok(r.text.includes('Confirmation: test-id'));assert.ok(r.text.indexOf('Group 1:')<r.text.indexOf('Group 14:'));assert.ok(r.text.includes('Combined score prediction: 44'));assert.throws(()=>buildReceipt({...x,picks:x.picks.slice(1)}));assert.throws(()=>buildReceipt({...x,bonus:-1}));assert.throws(()=>buildReceipt({...x,email:'a\nb'}));assert.throws(()=>buildReceipt({...x,picks:x.picks.map(p=>({...p,group:1}))}));console.log('8 receipt assertions passed');

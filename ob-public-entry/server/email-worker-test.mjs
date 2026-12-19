@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';import {processConfirmationEmails as run} from './email-worker.mjs';
+const receipt={email_log_id:'job',participant_name:'Test',email:'test@example.invalid',season:2199,week_number:1,week_name:'Test',confirmation_id:'test-confirmation',picks:Array.from({length:14},(_,i)=>({group_number:i+1,name:'Pick '+(i+1)})),bonus_prediction:44};
+let calls=[],sent=[];const rpc=async(n,p)=>{calls.push([n,p]);if(n==='claim_confirmation_emails')return [{email_log_id:'job',attempt_count:2}];if(n==='get_confirmation_receipt')return receipt;};const send=async(m,k)=>{sent.push([m,k]);return {outcome:'accepted',providerId:'provider'};};
+assert.equal((await run({rpc,send})).disabled,true);assert.equal(calls.length,0);
+await assert.rejects(run({rpc,send,enabled:true,limit:51}));
+let r=await run({rpc,send,enabled:true});assert.equal(r.results[0].outcome,'accepted');assert.equal(sent[0][1].idempotencyKey,'confirmation-job');assert.ok(sent[0][0].text.includes('Group 14: Pick 14'));assert.equal(calls.at(-1)[1].p_attempt,2);
+for(const outcome of ['retryable','permanent','uncertain'])assert.equal((await run({rpc,send:async()=>({outcome}),enabled:true})).results[0].outcome,outcome);
+assert.equal((await run({rpc,send:async()=>{throw Error('timeout')},enabled:true})).results[0].outcome,'uncertain');
+assert.equal((await run({rpc,send:async()=>({outcome:'accepted'}),enabled:true})).results[0].outcome,'uncertain');
+assert.equal((await run({rpc:async(n,p)=>{if(n==='record_confirmation_email_outcome')throw Error('network');return rpc(n,p)},send,enabled:true})).results[0].recorded,false);
+let attempted=false;assert.equal((await run({rpc:async(n,p)=>n==='get_confirmation_receipt'?null:rpc(n,p),send:async()=>{attempted=true},enabled:true})).results[0].outcome,'uncertain');assert.equal(attempted,false);
+console.log('15 worker assertions passed');

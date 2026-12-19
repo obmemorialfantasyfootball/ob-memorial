@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {createResendSender} from './resend.mjs';
+const message={to:'test@example.invalid',subject:'Test',text:'Receipt'},opts={idempotencyKey:'confirmation-test'};
+const make=fetcher=>createResendSender({apiKey:'fake',from:'test@example.invalid',fetcher});
+let request;
+assert.deepEqual(await make(async (u,o)=>{request={u,o};return new Response('{"id":"provider-id"}',{status:200});})(message,opts),{outcome:'accepted',providerId:'provider-id'});
+assert.equal(request.u,'https://api.resend.com/emails');
+assert.equal(request.o.headers['Idempotency-Key'],opts.idempotencyKey);
+assert.deepEqual(JSON.parse(request.o.body),{from:'test@example.invalid',to:[message.to],subject:'Test',text:'Receipt'});
+assert.equal(request.o.redirect,'error');
+for(const [status,outcome] of [[429,'retryable'],[422,'permanent'],[401,'permanent'],[409,'uncertain'],[500,'uncertain']])assert.equal((await make(async()=>new Response('',{status}))(message,opts)).outcome,outcome);
+assert.equal((await make(async()=>{throw Error('network')})(message,opts)).outcome,'uncertain');
+assert.equal((await make(async()=>new Response('{}'))(message,opts)).outcome,'uncertain');
+await assert.rejects(make(async()=>{throw Error('unexpected')})(message,{}),/Invalid email request/);
+assert.throws(()=>createResendSender({apiKey:'',from:'x'}),/Invalid email provider configuration/);
+console.log('14 provider assertions passed');

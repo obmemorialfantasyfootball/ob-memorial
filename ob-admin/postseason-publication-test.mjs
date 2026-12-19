@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {publicationActions,approvalArgs} from './postseason.mjs';
+assert.equal(publicationActions.intermediate,'admin_publish_postseason_standings');
+assert.equal(publicationActions.championship,'admin_publish_postseason_championship');
+const snapshot={standings:[{total:5}],approved_games:1};
+const args=approvalArgs('season',null,snapshot,' reviewed ');
+assert.deepEqual(args,{p_season:'season',p_expected:snapshot,p_reason:'reviewed'});
+snapshot.standings[0].total=9;assert.equal(args.p_expected.standings[0].total,5);
+assert.throws(()=>approvalArgs('season',null,snapshot,' '));
+console.log('5 publication assertions passed');

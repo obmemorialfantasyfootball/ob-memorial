@@ -1,0 +1,11 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {lookupPlayers,importReviewedRoster} from './mapping.mjs';
+const id='00000000-0000-4000-8000-000000000001', team='00000000-0000-4000-8000-000000000002', game='00000000-0000-4000-8000-000000000003';const rows=[{external_id:'1',name:'Test',position:'QB'}], record={...rows[0],player_id:id};const args={rows,enabled:true,rpc:async()=>({data:[record]})};
+test('exact lookup',async()=>assert.equal((await lookupPlayers(args)).get('1'),id));
+for(const [name,data] of [['missing',[{...record,player_id:null}]],['name conflict',[{...record,name:'Other'}]],['position conflict',[{...record,position:'RB'}]],['unexpected ID',[{...record,external_id:'2'}]],['invalid UUID',[{...record,player_id:'bad'}]],['short response',[]]])test(name,async()=>assert.rejects(lookupPlayers({...args,rpc:async()=>({data})})));
+test('disabled',async()=>assert.rejects(lookupPlayers({...args,enabled:false,rpc:()=>assert.fail()})));
+test('provider error',async()=>assert.rejects(lookupPlayers({...args,rpc:async()=>({error:'error'})})));
+const roster={rows:[{external_id:'1',team:'KC'}],players:rows,home:'KC',away:'BUF',game,teamIds:new Map([['KC',team]]),enabled:true,reviewed:true};
+test('reviewed import',async()=>{const calls=[];const result=await importReviewedRoster({...roster,rpc:async(name,p)=>{calls.push(name);if(calls.length===1)return {data:[record]};assert.deepEqual(p.p_roster,[{player_id:id,team_id:team}]);return {data:{inserted:1,unchanged:0,conflicts:0,players:[{player_id:id,team_id:team,status:'inserted'}]}};}});assert.equal(result.inserted,1);assert.deepEqual(calls,['admin_lookup_player_ids','admin_import_roster_batch']);});
+test('review required',async()=>assert.rejects(importReviewedRoster({...roster,reviewed:false,rpc:()=>assert.fail()})));
+test('missing reference',async()=>assert.rejects(importReviewedRoster({...roster,teamIds:new Map(),rpc:()=>assert.fail()})));
+test('conflict prevents write',async()=>{let calls=0;await assert.rejects(importReviewedRoster({...roster,rpc:async()=>{calls++;return {data:[{...record,name:'Other'}]};}}));assert.equal(calls,1);});

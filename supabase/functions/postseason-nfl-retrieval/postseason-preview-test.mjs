@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {previewPostseasonGame,previewGame} from './game-preview.mjs';
+const expected={external_game_id:'123',home:'KC',away:'BUF',kickoff_at:'2026-01-10T21:00:00Z'};
+const payload={header:{id:'123',competitions:[{id:'123',date:expected.kickoff_at,status:{type:{completed:true,state:'post',name:'STATUS_FINAL'}},competitors:[{homeAway:'home',team:{id:'12',abbreviation:'KC'},score:'6'},{homeAway:'away',team:{id:'2',abbreviation:'BUF'},score:'0'}]}]},scoringPlays:[{id:'1',team:{id:'12'},type:{text:'Passing Touchdown'},text:'Example touchdown'}]};
+const args={expected,payload,roster:[{external_id:'11',team:'KC'},{external_id:'22',team:'KC'}],evidence:[{id:'1',team:'KC',source_type:'Passing Touchdown',source_text:'Example touchdown',kind:'passing_td',yards:35,recipients:[{role:'passer',player_id:'11'},{role:'receiver',player_id:'22'}]}]};
+const approved={...expected,round:'wild_card'};
+assert.throws(()=>previewGame(args),/Ineligible/);
+assert.equal(previewPostseasonGame(args,approved).readyForReview,true);
+assert.equal(previewPostseasonGame(args,approved).credits.length,3);
+assert.equal(previewPostseasonGame(args,approved).requiresHumanReview,true);
+assert.throws(()=>previewPostseasonGame(args,null),/Approved/);
+for(const change of [{round:'regular'},{home:'BUF'},{external_game_id:'124'},{kickoff_at:'2026-01-11T21:00:00Z'}])assert.throws(()=>previewPostseasonGame(args,{...approved,...change}),/Approved/);
+assert.equal(previewPostseasonGame({...args,evidence:[]},approved).readyForReview,false);
+console.log('Postseason preview: 10 assertions passed');

@@ -1,0 +1,12 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {reviewGame} from './review.mjs';
+const args=()=>({expected:{external_game_id:'1',home:'KC',away:'BUF',kickoff_at:'2026-12-20T18:00:00.000Z'},payload:{events:[{id:'1',date:'2026-12-20T18:00Z',competitions:[{status:{type:{completed:true,state:'post',name:'STATUS_FINAL'}},competitors:[{homeAway:'home',team:{abbreviation:'KC'},score:'24'},{homeAway:'away',team:{abbreviation:'BUF'},score:'0'}]}]}]},rows:[]});
+const td={play_id:'1',event_type:'passing_td',team:'KC',player_id:'1',yards:35};
+test('derive shutout',()=>assert.equal(reviewGame(args()).credits[0].event_type,'shutout'));
+test('combine credits',()=>assert.equal(reviewGame({...args(),rows:[td]}).credits.length,2));
+test('reject scoreless team credit',()=>assert.throws(()=>reviewGame({...args(),rows:[{...td,team:'BUF'}]}),/scoreless/));
+test('reject manual shutout',()=>assert.throws(()=>reviewGame({...args(),rows:[{...td,event_type:'shutout'}]}),/derived/));
+test('reject reserved id',()=>assert.throws(()=>reviewGame({...args(),rows:[{...td,play_id:'final-shutout'}]}),/derived/));
+test('reject duplicate',()=>assert.throws(()=>reviewGame({...args(),rows:[td,td]}),/Duplicate/));
+test('reject fractional',()=>assert.throws(()=>reviewGame({...args(),rows:[{...td,yards:3.5}]}),/distance/));
+test('no shutout and empty list still needs review',()=>{const a=args();a.payload.events[0].competitions[0].competitors[1].score='3';const r=reviewGame(a);assert.equal(r.credits.length,0);assert.equal(r.requiresCompletenessReview,true);});
+test('reject oversized list',()=>assert.throws(()=>reviewGame({...args(),rows:Array(200).fill(td)})));

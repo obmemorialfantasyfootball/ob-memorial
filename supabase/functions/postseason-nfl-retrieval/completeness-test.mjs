@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {previewPostseasonScoring} from './postseason-scoring.mjs';
+const expected={external_game_id:'123',home:'KC',away:'BUF',kickoff_at:'2026-01-10T21:00:00Z'};
+const payload={header:{id:'123',competitions:[{id:'123',date:expected.kickoff_at,status:{type:{completed:true,state:'post',name:'STATUS_FINAL'}},competitors:[{homeAway:'home',team:{id:'12',abbreviation:'KC'},score:'6'},{homeAway:'away',team:{id:'2',abbreviation:'BUF'},score:'0'}]}]},scoringPlays:[{id:'1',team:{id:'12'},type:{text:'Passing Touchdown'},text:'Example touchdown'}]};
+const args={expected,payload,roster:[{external_id:'11',team:'KC'},{external_id:'22',team:'KC'}],evidence:[{id:'1',team:'KC',source_type:'Passing Touchdown',source_text:'Example touchdown',kind:'passing_td',yards:35,recipients:[{role:'passer',player_id:'11'},{role:'receiver',player_id:'22'}]}]};
+const approved={...expected,round:'wild_card'};
+args.roster[0].player_id='11111111-1111-1111-1111-111111111111';
+args.roster[1].player_id='22222222-2222-2222-2222-222222222222';
+payload.boxscore={players:['KC','BUF'].map(team=>({team:{abbreviation:team},statistics:['passing','rushing','receiving'].map(name=>({name,labels:['YDS'],athletes:args.roster.filter(r=>r.team===team).map(r=>({athlete:{id:r.external_id},stats:[name==='passing'?'35':'0']}))}))}))};
+import {verifyCompleteness} from './completeness.mjs';
+const ids=args.roster.map(r=>r.player_id);
+let v=verifyCompleteness(args,approved,ids);
+assert.equal(v.complete,true);assert.equal(v.requiredPlayerCount,2);assert.equal(v.readyForImport,false);assert.equal(v.requiresHumanReview,true);
+v=verifyCompleteness(args,approved,[...ids,'33333333-3333-3333-3333-333333333333']);assert.equal(v.complete,false);assert.ok(v.issues.some(x=>x.reason.includes('missing from roster')));
+assert.throws(()=>verifyCompleteness(args,approved,[ids[0],ids[0]]),/Invalid required/);assert.throws(()=>verifyCompleteness(args,approved,null),/Invalid required/);assert.throws(()=>verifyCompleteness(args,approved,['bad']),/Invalid required/);
+const p=structuredClone(payload);p.boxscore.players[0].statistics[0].athletes=[];v=verifyCompleteness({...args,payload:p},approved,ids);assert.equal(v.complete,false);assert.ok(v.issues.some(x=>x.reason.includes('incomplete yardage')));
+v=verifyCompleteness({...args,evidence:[]},approved,ids);assert.equal(v.complete,false);
+console.log('Completeness: 12 assertions passed');

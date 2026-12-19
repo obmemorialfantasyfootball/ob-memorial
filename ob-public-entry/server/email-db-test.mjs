@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {createEmailRpc} from './email-db.mjs';
+let calls=[];const config={url:'https://example.supabase.co',key:'test-only',fetcher:async(u,o)=>{calls.push([u,o]);return new Response('[]')}};
+const rpc=createEmailRpc(config);
+assert.deepEqual(await rpc('claim_confirmation_emails',{p_limit:10}),[]);
+assert.equal(calls[0][0].href,'https://example.supabase.co/rest/v1/rpc/claim_confirmation_emails');
+assert.equal(calls[0][1].headers.Authorization,'Bearer test-only');
+assert.equal(calls[0][1].body,'{"p_limit":10}');
+await assert.rejects(rpc('submit_entry',{}),/Unsupported/);
+assert.throws(()=>createEmailRpc({...config,url:'http://example.com'}));
+assert.throws(()=>createEmailRpc({...config,key:''}));
+await assert.rejects(createEmailRpc({...config,fetcher:async()=>new Response('private error',{status:403})})('get_confirmation_receipt',{}),/^Error: Email database request failed: 403$/);
+assert.equal(await createEmailRpc({...config,fetcher:async()=>new Response(null,{status:204})})('record_confirmation_email_outcome',{}),null);
+console.log('9 adapter assertions passed');

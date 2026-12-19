@@ -1,0 +1,6 @@
+import {canonicalTeam} from './teams.mjs';
+const positions=new Set('QB RB WR TE K FB OL OT OG C G T DL DE DT NT LB ILB OLB DB CB S FS SS P LS'.split(' '));
+export function clean(value,max){if(typeof value!=='string'||!value.trim()||value.trim().length>max||/[\x00-\x1f\x7f]/.test(value))throw Error('Invalid text');return value.trim();}
+function batch(rows,max){if(!Array.isArray(rows)||!rows.length||rows.length>max)throw Error('Invalid batch size');}
+export function normalizePlayers(rows){batch(rows,500);const seen=new Set();return rows.map(r=>{const external_id=clean(r?.external_id,200),name=clean(r?.name,200),position=clean(r?.position,10).toUpperCase();if(!positions.has(position))throw Error('Invalid position');if(seen.has(external_id))throw Error('Duplicate player');seen.add(external_id);return {external_id,name,position};});}
+export function normalizeRoster(rows,home,away){batch(rows,200);home=canonicalTeam(home);away=canonicalTeam(away);if(home===away)throw Error('Invalid game teams');const seen=new Set();return rows.map(r=>{const external_id=clean(r?.external_id,200),team=canonicalTeam(r?.team);if(team!==home&&team!==away)throw Error('Nonparticipating team');if(seen.has(external_id))throw Error('Duplicate roster player');seen.add(external_id);return {external_id,team};});}

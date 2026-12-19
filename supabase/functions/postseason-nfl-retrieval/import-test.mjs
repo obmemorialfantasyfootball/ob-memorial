@@ -1,0 +1,6 @@
+import assert from 'node:assert/strict';import {importSchedule} from './import.mjs';
+const season='12345678-1234-1234-1234-123456789abc',rows=[{external_game_id:'1',home:'KC',away:'BUF',kickoff_at:'2026-12-20T18:00:00Z'}];let calls=0;const data={inserted:1,unchanged:0,conflicts:0,games:[{external_id:'1',status:'inserted',game_id:season}]};const rpc=async(n,p)=>{calls++;assert.equal(n,'admin_import_schedule_batch');assert.deepEqual(p,{p_season:season,p_source:'espn',p_games:[{external_id:'1',home:'KC',away:'BUF',kickoff:'2026-12-20T18:00:00.000Z'}]});return {data}};const opts={rows,season,rpc,enabled:true};let count=0;
+for(const bad of [{enabled:false},{season:'bad'},{source:'other'},{rows:[]},{rows:[...rows,{...rows[0],external_game_id:' 1 '}]},{rows:[{...rows[0],home:'UNKNOWN'}]},{rows:[{...rows[0],external_game_id:'x'.repeat(201)}]}]){await assert.rejects(importSchedule({...opts,...bad}));count++;}assert.equal(calls,0);count++;
+assert.deepEqual(await importSchedule(opts),data);count++;
+for(const result of [{error:{message:'secret'}},{data:null},{data:{...data,inserted:2}},{data:{...data,games:[{...data.games[0],external_id:'2'}]}},{data:{...data,games:[{...data.games[0],status:'conflict'}]}}]){await assert.rejects(importSchedule({...opts,rpc:async()=>result}));count++;}
+console.log(`${count}/${count} passed`);

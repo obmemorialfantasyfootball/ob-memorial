@@ -19,7 +19,7 @@ export function reconcile(summary, payload) {
       byId.set(d.id,d);
     }
   }
-  const types=new Map([['Passing Touchdown','touchdown'],['Rushing Touchdown','touchdown'],['Field Goal Good','field-goal'],['Safety','safety'],['Punt','touchdown']]);
+  const types=new Map([['Passing Touchdown','touchdown'],['Rushing Touchdown','touchdown'],['Field Goal Good','field-goal'],['Safety','safety'],['Punt','touchdown'],['Punt Return Touchdown','touchdown']]);
   const scores=new Map(payload.scoringPlays.map(p=>[p.id,p]));
   for(const p of summary.plays){
     const d=byId.get(p.id), kind=types.get(p.type);

@@ -19,7 +19,7 @@ export function reviewedGame({payload,expected,roster,assignments}){
  for(const e of check.events){
   const a=byPlay.get(e.id);
   if(!a||a.team!==e.team||a.description!==e.description||a.yards!==e.yards||a.points!==e.points)throw Error('Stale scoring review');
-  const roles=({'Passing Touchdown':['passing_td','passer','receiver'],'Rushing Touchdown':['rushing_td','rusher'],'Field Goal Good':['field_goal','kicker']})[e.type];
+  const roles=({'Punt Return Touchdown':['return_td','returner'],'Passing Touchdown':['passing_td','passer','receiver'],'Rushing Touchdown':['rushing_td','rusher'],'Field Goal Good':['field_goal','kicker']})[e.type];
   if(!roles||e.conversion===2)throw Error('Manual play review required');
   const [kind,...keys]=roles,participants={};
   if(e.conversion===1)keys.push('pat');

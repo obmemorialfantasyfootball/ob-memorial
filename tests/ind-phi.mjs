@@ -15,7 +15,27 @@ const fg=(id,yards)=>({id,team:'IND',description:'Spencer Shrader '+yards+' Yd F
 const td=(id,yards,receiver)=>({id,team:'IND',description:names[receiver]+' '+yards+' Yd pass from Anthony Richardson Sr. (Spencer Shrader Kick)',yards,points:7,receiver,passer:'4429084',pat:'4571557'});
 const assignments=[fg('401873114710',36),td('4018731141573',41,'4050373'),td('4018731141941',5,'4429684'),td('4018731142634',2,'4242335'),fg('4018731143398',23)];
 const args={payload,expected,roster,assignments};
-const result=reviewedGame(args);
+import {automaticPreview} from '../supabase/functions/postseason-nfl-retrieval/espn-assignments.mjs';
+const manual=reviewedGame(args);
+let result=manual;
+if(process.argv[3]){
+ const page=JSON.parse(fs.readFileSync(process.argv[3]));
+ const input={payload,expected,roster,page};
+ result=automaticPreview(input);
+ assert.deepEqual(result.assignments,assignments);
+ assert.deepEqual(result.credits,manual.credits);
+ for(const mutate of [
+   (p,r)=>r.push(r[0]),(p,r)=>r.splice(0,1),(p,r)=>r[2].athlete=r[0].athlete,
+   p=>p.awayScore++,p=>p.statYardage++,p=>p.$ref='invalid',
+   (p,r)=>r.find(x=>x.type==='patScorer').athlete=r[0].athlete
+ ]){
+  const copy=structuredClone(page),play=copy.items.find(p=>p.id===assignments[1].id);
+  mutate(play,play.participants);
+  assert.throws(()=>automaticPreview({...input,page:copy}));
+ }
+ assert.throws(()=>automaticPreview({...input,roster:roster.filter(p=>p.external_id!=='4429084')}));
+ assert.throws(()=>automaticPreview({...input,page:{...page,pageCount:2}}));
+}
 assert.deepEqual(result.totals,{PHI:0,IND:27});
 assert.equal(result.credits.length,12);
 assert.equal(result.credits.filter(c=>c.event_type==='extra_point').length,3);

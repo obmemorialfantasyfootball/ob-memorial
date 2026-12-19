@@ -65,3 +65,9 @@ Separate rollback tests verified 8, 14 and 14 simulated points for the three pla
 ESPN 401873114, IND at PHI, December 13, 2026. Reviewed player IDs against the box score and NFL gamebook 2026/REG/14/60378. Five scoring plays reconciled to 27–0. The reviewed-game module splits successful kicks from bundled touchdowns and includes the shutout. It requires explicit assignments and does not enable import or publication. The module is in development source only.
 
 Run node tests/ind-phi.mjs with the ESPN summary JSON path and execute its SQL output only on the OB development database with the 2026 draft and saved Colts. This transaction rolls back. It checks 12 credits and 72 OB points including 10 defense points. The bonus fixture and unrelated group slots are synthetic. No participant standings are inferred.
+
+## ESPN participant IDs
+
+Development source only. ESPN Core plays with limit=400 provide structured role IDs. The preview checks scoring roles, game references, season, team, yardage, scores and roster. It requires admin review and does not import. Unsupported conversions, incomplete pages or uncertain matches stop the preview.
+
+Pass the summary and Core page JSON paths to node tests/ind-phi.mjs (401873114) or node tests/nyg-ind.mjs (401873088). The former emits rollback SQL. Automatic assignments equaled the gamebook-reviewed fixture and the database reproduced 72 points. The second replay used box-score IDs as a test roster and verified 21 credits including a 67-yard punt return. Connect the module to a read-only administrator preview using approved game rosters before enabling any writes.

@@ -1,3 +1,4 @@
+import {autoScoring} from "./auto-scoring.mjs";
 import {teamPanel} from './team-lookup.mjs';
 import {schedulePanel} from './schedule-review.mjs';
 import {sendRecovery,exchange} from './recovery.mjs';
@@ -109,6 +110,7 @@ async function renderActions(section,rows,access,g){
  }
  if(section==='NFL games'){
  await renderRosterTools(panel,rows,g);if(g!==generation)return;
+ await autoScoring({panel,games:rows,request,rpc,authorize,current:()=>g===generation});if(g!==generation)return;
  await renderGamePreview(panel,rows,g);if(g!==generation)return;
  const seasons=await request('/rest/v1/seasons?select=id,year,name,status&limit=100');if(g!==generation)return;
  const editable=seasons.filter(s=>['draft','active'].includes(s.status));

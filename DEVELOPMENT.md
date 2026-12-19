@@ -71,3 +71,9 @@ Run node tests/ind-phi.mjs with the ESPN summary JSON path and execute its SQL o
 Development source only. ESPN Core plays with limit=400 provide structured role IDs. The preview checks scoring roles, game references, season, team, yardage, scores and roster. It requires admin review and does not import. Unsupported conversions, incomplete pages or uncertain matches stop the preview.
 
 Pass the summary and Core page JSON paths to node tests/ind-phi.mjs (401873114) or node tests/nyg-ind.mjs (401873088). The former emits rollback SQL. Automatic assignments equaled the gamebook-reviewed fixture and the database reproduced 72 points. The second replay used box-score IDs as a test roster and verified 21 credits including a 67-yard punt return. Connect the module to a read-only administrator preview using approved game rosters before enabling any writes.
+
+## NFL games administrator integration
+
+Preview 90810dc adds Automatic NFL scoring. Retrieve scoring defaults to the read-only IND at PHI replay. No draft or sample roster edits are required. Imported past games use assigned player IDs and require a matching closed regular week, note and confirmation to save. Verification and publication are separate. Standard OB point estimates are displayed per credit.
+
+Browser tests at 390 and 1366 px used captured ESPN summary and play data with mocked sign-in and save. The actual admin_import_reviewed_game_scoring database function processed all 12 credits in a rollback and the result totaled 72. Signed-in live replay remains to be checked. For the optional browser test set GAME_FILES to a directory containing ESPN 401873114 JSON files phi (summary) and plays (Core play page).

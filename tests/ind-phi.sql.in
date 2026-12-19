@@ -66,15 +66,16 @@ begin
 end $$;
 set local role authenticated;
 do $$
-declare w uuid:=current_setting('ob_test.week')::uuid; game uuid; team uuid; player uuid; s uuid; x jsonb;
+declare w uuid:=current_setting('ob_test.week')::uuid; game uuid; team uuid; player uuid; s uuid; batch jsonb; result jsonb;
 begin
  select o.game_id,o.player_id into strict game,player from public.selection_options o join public.selection_groups g on g.id=o.group_id where g.week_id=w and g.group_number=12;
  select away_team_id,season_id into team,s from public.nfl_games where id=game;
- perform public.admin_record_final_game_score(w,game,0,27,'Reviewed NFL gamebook replay');
- for x in select value from jsonb_array_elements('CREDITS_JSON'::jsonb) loop
-   select id into player from public.nfl_players where external_source='espn' and external_player_id=x->>'player_id';
-   perform public.admin_record_scoring_event(w,game,'espn',x->>'external_id',x->>'event_type',(x->>'yards')::int,player,team);
- end loop;
+ select jsonb_agg(jsonb_build_object('event',x->>'event_type','external_id',x->>'external_id',
+   'yards',x->'yards','team_id',team,'player_id',p.id)) into batch
+ from jsonb_array_elements('CREDITS_JSON'::jsonb) x
+ left join public.nfl_players p on p.external_source='espn' and p.external_player_id=x->>'player_id';
+ result:=public.admin_import_reviewed_game_scoring(w,game,'espn',0,27,batch,'Reviewed NFL gamebook replay');
+ if result->>'processed' is distinct from '12' then raise exception 'Incomplete reviewed import'; end if;
  perform public.admin_verify_game_scoring(w,game,'Replay only');
  select id into game from public.nfl_games where season_id=s and external_source='rollback' and external_game_id=s::text;
  perform public.admin_record_final_game_score(w,game,14,10,'Synthetic bonus');

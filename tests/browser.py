@@ -41,6 +41,22 @@ with sync_playwright() as tool:
     'admin_consume_nfl_retrieval_limit':True,
     'nfl_teams':[dict(id=s,abbreviation='IND'),dict(id='h',abbreviation='KC'),dict(id='a',abbreviation='BUF')],
     'postseason-nfl-retrieval':v}.get(key,[])
+   if os.getenv('GAME_FILES') and 'nfl_games' in calls:
+    from uuid import UUID
+    phi=str(UUID(int=31337))
+    if key=='nfl_games' and 'or=' not in req.url and 'nfl_game_rosters' not in calls:
+     data=[dict(id=g,season_id=s,home_team_id=phi,away_team_id=s,kickoff_at='2026-12-13T18:00:00+00:00',external_game_id='401873114',external_source='espn')]
+    if key=='nfl_teams':data.append(dict(id=phi,abbreviation='PHI',name='Philadelphia'))
+    if key=='weeks' and 'contests!inner' in req.url:data=[dict(id=g,name='Closed fixture',slate_date='2026-12-13',contests=dict(season_id=s,kind='regular'))]
+    if key=='nfl_game_rosters':
+     data=[dict(team_id=s,player_id=str(UUID(int=int(x))),nfl_players=dict(name='Player '+x,external_source='espn',external_player_id=x)) for x in ['4429084','4050373','4429684','4242335','4571557']]
+    if key=='admin_import_reviewed_game_scoring':
+     a=req.post_data_json
+     assert a['p_game']==g and a['p_week']==g and a['p_home']==0 and a['p_away']==27 and a['p_reason']=='Reviewed fixture' and len(a['p_credits'])==12
+     data=dict(processed=12,credits=[dict(c,event_id=str(UUID(int=i+1))) for i,c in enumerate(a['p_credits'])])
+   if key in ('summary','plays') and os.getenv('GAME_FILES'):
+    assert not any(k in req.headers for k in ('authorization','apikey','referer'))
+    with open(os.path.join(os.environ['GAME_FILES'],'phi' if key=='summary' else 'plays')) as f:data=json.load(f)
    if key=='roster':
     assert 'authorization' not in req.headers and 'apikey' not in req.headers
     assert req.url.endswith('/teams/11/roster')
@@ -138,6 +154,27 @@ with sync_playwright() as tool:
    p.once('dialog',lambda d:d.accept())
    p.get_by_text('Import reviewed schedule',exact=True).click()
    p.get_by_text('1 added',exact=False).wait_for()
+   if os.getenv('GAME_FILES'):
+    p.click('nav button:text-is("NFL games")')
+    auto=p.locator('.auto-scoring')
+    auto.locator('button').first.click()
+    auto.get_by_text('Read-only replay. No scores saved.',exact=True).wait_for()
+    assert '72 OB points' in auto.inner_text() and auto.locator('td').count()==48
+    assert 'admin_import_reviewed_game_scoring' not in calls
+    auto.locator('select').first.select_option(g)
+    auto.get_by_text('Retrieve scoring',exact=True).click()
+    save=auto.get_by_text('Save reviewed scoring',exact=True)
+    save.wait_for()
+    assert save.is_disabled()
+    auto.locator('input').fill('Reviewed fixture')
+    p.once('dialog',lambda d:d.dismiss())
+    save.click()
+    assert 'admin_import_reviewed_game_scoring' not in calls
+    p.once('dialog',lambda d:d.accept())
+    save.click()
+    auto.get_by_text('Scoring saved.',exact=False).wait_for()
+    assert calls.count('admin_import_reviewed_game_scoring')==1 and save.is_disabled()
+    print(width,'automatic replay and reviewed save passed')
    p.click('nav button:text-is("Selection groups")')
    template=p.locator('form').filter(has_text='Create all 14 OB groups')
    template.locator('select').select_option(g)

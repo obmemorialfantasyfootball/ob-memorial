@@ -8,3 +8,14 @@ for(const [time,label] of [[start-1,'Scheduled'],[start,'Open'],[end-1,'Open'],[
 assert.equal(weekCell({...row,status:'draft'},'status',end),'draft');
 assert.equal(weekCell({...row,opens_at:null},'status',end),'Check dates');
 console.log('Eastern time, daylight saving, opening and deadline boundaries passed');
+import {localTime,easternInstant,validateTimes} from './week-window.mjs';
+const draft={p_slate:'2026-11-01',p_opens:'2026-10-30T13:00',p_deadline:'2026-11-01T13:00'};
+const checked=validateTimes(draft);
+assert.equal(checked.p_opens,'2026-10-30T17:00:00.000Z');
+assert.equal(checked.p_deadline,'2026-11-01T18:00:00.000Z');
+assert.equal(localTime(checked.p_opens),draft.p_opens);
+assert.throws(()=>easternInstant('2026-11-01T01:30'),/twice/);
+assert.throws(()=>easternInstant('2026-03-08T02:30'),/does not exist/);
+assert.throws(()=>validateTimes({...draft,p_deadline:'2026-11-01T13:01'}),/1 PM/);
+assert.throws(()=>validateTimes({...draft,p_slate:'2026-11-02'}),/Sunday/);
+assert.throws(()=>validateTimes({...draft,p_opens:draft.p_deadline}),/before/);

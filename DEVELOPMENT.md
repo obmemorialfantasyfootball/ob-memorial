@@ -153,3 +153,7 @@ The organizer confirmed receiving the one owner test. tests/gmail-schedule.mjs c
 Admin approval promotes a validated regular-season draft to open. The existing public form and submission checks enforce the time window. The new private job ob-close-expired-regular-weeks runs once a minute in OB. It locks expired open regular weeks, skips busy rows for the next run, and changes only their status to closed. Existing audit logging records changes. No score publication, email, or intake activation. The first live run succeeded on an empty queue.
 
 For a privileged rollback rehearsal concatenate weekly-continuity.sql up to but excluding its first set local role anon line with tests/weekly-window.sql. Verified early rejection, access to 14 groups, exact cutoff rejection, repeat safety, draft isolation and audit history. Preview 086fc5a displays scheduled and elapsed windows with Eastern timestamps. Node daylight saving tests and bundled mocked browser regressions passed at 390 and 1366 pixels.
+
+## Eastern draft forms
+
+Weekly contests now uses date and time controls in Eastern time. A new Sunday suggests 1 PM Eastern as the editable deadline. Draft editing loads saved values. The validation rejects nonexistent or ambiguous local times and deadlines beyond the official cutoff. Tests covered a Pacific browser at 360 and 1366 pixels with mocked requests, Node in Tokyo and an OB database rollback across the November transition. The 2026 draft remained intact.

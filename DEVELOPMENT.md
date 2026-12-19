@@ -87,3 +87,7 @@ Phone and desktop browser tests used mocked responses. Both variants of tests/mu
 ## Weekly entry receipts
 
 The development participant form now displays a printable receipt for a confirmed submission with the week, participant, all 14 picks and bonus. Clearing the receipt resets the shared device form. No automatic retry follows an uncertain response. The mobile and desktop receipt tests intercept the challenge and submission endpoints locally. The OB database rollback accepted separate addresses, rejected a duplicate after trimming and case normalization, and verified 28 picks and two email log records. Live submission and delivery remain disabled. Concurrent database submissions and the real verification gateway still need testing.
+
+## Submission limits
+
+Database rollback verified 10 allowed requests per bucket, two denied, another bucket unaffected and no direct anonymous or authenticated execution. Weekly entries stay disabled pending a dedicated OB Turnstile widget and live verification.

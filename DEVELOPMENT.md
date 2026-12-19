@@ -77,3 +77,9 @@ Pass the summary and Core page JSON paths to node tests/ind-phi.mjs (401873114) 
 Preview 90810dc adds Automatic NFL scoring. Retrieve scoring defaults to the read-only IND at PHI replay. No draft or sample roster edits are required. Imported past games use assigned player IDs and require a matching closed regular week, note and confirmation to save. Verification and publication are separate. Standard OB point estimates are displayed per credit.
 
 Browser tests at 390 and 1366 px used captured ESPN summary and play data with mocked sign-in and save. The actual admin_import_reviewed_game_scoring database function processed all 12 credits in a rollback and the result totaled 72. Signed-in live replay remains to be checked. For the optional browser test set GAME_FILES to a directory containing ESPN 401873114 JSON files phi (summary) and plays (Core play page).
+
+## Weekly scoring review
+
+Owner confirmed the live 72-point replay. Preview ba0fd60 adds Weekly contests → Weekly scoring and standings. Closed weeks display required games and verification status. All games must be verified before the panel shows picks, bonus points and provisional rankings. Confirmation calculates scores. Position approval and publication remain separate.
+
+Phone and desktop browser tests used mocked responses. Both variants of tests/multi-week-rollback.sql ran in the OB development database. Two games and three synthetic entries produced 25, 20 and 16 points. Reopening, approval, publication and lock passed. Tie mode produced ranks 1/1/3 and blocked untied approval. No test records retained. No scheduled retrieval or live participant week yet.

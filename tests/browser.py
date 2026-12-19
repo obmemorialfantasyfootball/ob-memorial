@@ -57,6 +57,19 @@ with sync_playwright() as tool:
    if key in ('summary','plays') and os.getenv('GAME_FILES'):
     assert not any(k in req.headers for k in ('authorization','apikey','referer'))
     with open(os.path.join(os.environ['GAME_FILES'],'phi' if key=='summary' else 'plays')) as f:data=json.load(f)
+   if key=='weeks' and 'WEEK_TEST' in calls:
+    data=[dict(id=g,name='Test week',status='closed' if 'admin_finalize_week_scores' not in calls else 'scored',slate_date='2026-12-13',contest_id=s)]
+   if key=='admin_scoring_readiness':
+    ok=calls.count(key)>1
+    data=dict(all_games_verified=ok,games=[dict(game_id=g,verified=True),dict(game_id=s,verified=ok)])
+   if key=='nfl_games' and 'id=in.' in req.url:
+    data=[dict(id=i,away_team_id='a',home_team_id='h',status='final',away_score=3,home_score=7) for i in (s,g)]
+   if key=='admin_preview_entry_scores':
+    data=[dict(entry_id=str(i),total_points=v,bonus_points=5 if i==0 else 0,pick_points=v-(5 if i==0 else 0)) for i,v in enumerate([25,20,16])]
+   if key=='admin_list_entries':
+    data=dict(total=3,entries=[dict(id=str(i),participant_name='Fixture '+str(i)) for i in range(3)])
+   if key=='admin_preview_week_rankings':
+    data=[dict(participant_name='Fixture '+str(i),provisional_rank=i+1,total_points=v,tied=False) for i,v in enumerate([25,20,16])]
    if key=='roster':
     assert 'authorization' not in req.headers and 'apikey' not in req.headers
     assert req.url.endswith('/teams/11/roster')
@@ -175,6 +188,26 @@ with sync_playwright() as tool:
     auto.get_by_text('Scoring saved.',exact=False).wait_for()
     assert calls.count('admin_import_reviewed_game_scoring')==1 and save.is_disabled()
     print(width,'automatic replay and reviewed save passed')
+   calls.append('WEEK_TEST')
+   p.click('nav button:text-is("Weekly contests")')
+   weekly=p.locator('.weekly-review')
+   weekly.get_by_text('Review week',exact=True).click()
+   weekly.get_by_text('1 of 2 games verified',exact=True).wait_for()
+   assert 'admin_preview_entry_scores' not in calls
+   weekly.get_by_text('Review week',exact=True).click()
+   finish=weekly.get_by_text('Calculate official scores',exact=True)
+   finish.wait_for()
+   assert weekly.locator('table').last.locator('tr').nth(1).locator('td').all_inner_texts()==['1','Fixture 0','20','5','25']
+   p.once('dialog',lambda d:d.dismiss())
+   finish.click()
+   assert 'admin_finalize_week_scores' not in calls
+   p.once('dialog',lambda d:d.accept())
+   with p.expect_response('**/rpc/admin_finalize_week_scores'):finish.click()
+   weekly.locator('select option').filter(has_text='scored').wait_for(state='attached')
+   weekly.get_by_text('Review week',exact=True).click()
+   weekly.get_by_text('Provisional standings',exact=False).wait_for()
+   assert 'admin_publish_week_results' not in calls
+   print(width,'weekly scoring passed')
    p.click('nav button:text-is("Selection groups")')
    template=p.locator('form').filter(has_text='Create all 14 OB groups')
    template.locator('select').select_option(g)

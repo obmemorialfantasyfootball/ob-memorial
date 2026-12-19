@@ -26,3 +26,11 @@ Run from the development branch with Node 24, Python, Playwright and Chromium. U
 ## Database regression
 
 On December 19, tests/regular-rollback.sql ran under the verified owner database identity inside an explicit rollback. It created a synthetic season, regular contest, 58 rules, week and 14 groups. All 600 distance cases and four fixed values matched the supplied rules. The incomplete sheet returned errors. The bonus policy in the database is five points within seven inclusive. The supplied rules PDF does not specify that tolerance. The one-entry-per-household requirement needs a separate enforcement decision. The database uniqueness constraint is by participant and week.
+
+## Portal password setup and contest simulations
+
+The OB Auth dashboard had http://localhost:3000 as the site URL and no redirect allowlist. The new reset screen uses a PKCE challenge. Only the temporary verifier is saved. Open the most recent password email in the same browser. Administrator access is checked before a password change. After a change, sign in again.
+
+Use python tests/build-portal.py /tmp/index.html with ESBUILD set to the esbuild path. This emits a self-contained client with content security hashes. Both source and bundle passed mocked setup, password mismatch, replay rejection, login and review checks.
+
+The weekly test targets Sunday Dec 20, 2026. Update to an available future Sunday before later runs. The scoring test uses a separate closed fixture because a submitted week has locked dates. These SQL simulations use isolated rollbacks. They exercise the database separately from the browser.

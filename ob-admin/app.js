@@ -1,3 +1,4 @@
+import {sendRecovery,exchange} from './recovery.mjs';
 import {renderPostseason} from './postseason.mjs';
 import {savePreview} from './portal-save.mjs';
 import {portalPreview} from './portal-preview.mjs';
@@ -9,7 +10,7 @@ import {importSchedule} from './import.mjs';
 import {config} from './config.js';
 const $=id=>document.getElementById(id);let token=null,expiry=0,generation=0;
 const sections={Seasons:['seasons','id,year,name,status'], Contests:['contests','id,season_id,kind,name'], 'Weekly contests':['weeks','id,contest_id,week_number,name,status,deadline_at,slate_date'], 'Selection groups':['selection_groups','id,week_id,group_number,label,required_picks'], Participants:['participants','name,email,created_at'], 'Scoring results':['entry_results','entry_id,total_points,finishing_position'], 'NFL games':['nfl_games','id,season_id,home_team_id,away_team_id,kickoff_at,status,home_score,away_score'], Communications:['email_log','entry_id,status,attempt_count'], 'Audit history':['audit_log','action,entity_type,created_at'], Administrators:['admin_users','user_id,role,active']};
-function status(s){$('status').textContent=s}function reset(){generation++;token=null;expiry=0;$('portal').hidden=true;$('login').hidden=false;$('content').replaceChildren();$('signin').reset()}
+function status(s){$('status').textContent=s}function reset(){generation++;token=null;expiry=0;$('portal').hidden=true;$('login').hidden=false;$('content').replaceChildren();$('signin').reset();$('newPassword').hidden=true;$('newPassword').reset()}
 async function request(path,options={}){const response=await fetch(config.url+path,{...options,headers:{apikey:config.key,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...options.headers},cache:'no-store'});if(!response.ok)throw Error('Request failed ('+response.status+')');return response.status===204?null:response.json()}
 async function authorize(){if(!token||Date.now()>=expiry)throw Error('Session expired');const a=await request('/rest/v1/rpc/get_admin_access',{method:'POST',body:'{}'});if(a?.authorized!==true)throw Error('Access denied');return a}
 async function show(name){const g=++generation;$('content').replaceChildren();$('heading').textContent=name;for(const b of $('nav').children)b.setAttribute('aria-current',b.textContent===name?'page':'false');try{const access=await authorize();if(g!==generation)return;if(name==='Dashboard'){const counts=await Promise.all(['seasons','weeks','entries','email_log'].map(async t=>{const r=await fetch(config.url+'/rest/v1/'+t+'?select=id',{method:'HEAD',headers:{apikey:config.key,Authorization:'Bearer '+token,Prefer:'count=exact'},cache:'no-store'});if(!r.ok)throw Error('Count unavailable');return [t,r.headers.get('content-range')?.split('/')[1]??'Unavailable']}));if(g!==generation)return;const grid=document.createElement('div');grid.className='metrics';for(const [t,n] of counts){const p=document.createElement('article');const label=document.createElement('span');label.textContent=({seasons:'Seasons',weeks:'Competition weeks',entries:'Participant entries',email_log:'Email records'})[t];const value=document.createElement('strong');value.textContent=n;p.append(label,value);grid.append(p)}$('content').append(grid);const note=document.createElement('p');note.textContent='Choose a section to manage competition setup, entries, scoring or results.';$('content').append(note)}else if(name==='Postseason'){const [seasons,games,teams]=await Promise.all([request('/rest/v1/seasons?select=id,year,name&limit=100'),request('/rest/v1/nfl_games?select=id,season_id,home_team_id,away_team_id,kickoff_at&order=kickoff_at.desc&limit=1000'),request('/rest/v1/nfl_teams?select=id,abbreviation&limit=100')]);if(g!==generation)return;await renderPostseason({panel:$('content'),seasons,games,teams,access,rpc,authorize,current:()=>g===generation,renderResult,request});}else{const [t,cols]=sections[name];const rows=await request('/rest/v1/'+t+'?select='+cols+'&limit=100');if(g!==generation)return;const table=document.createElement('table');const head=table.insertRow();for(const c of cols.split(',')){const th=document.createElement('th');th.textContent=c;head.append(th)}for(const row of rows){const tr=table.insertRow();for(const c of cols.split(','))tr.insertCell().textContent=String(row[c]??'—')} $('content').append(table);await renderActions(name,rows,access,g);const p=document.createElement('p');p.textContent='Development preview · up to 100 records';$('content').append(p)}status('')}catch(e){if(g===generation){reset();status('Access or data request failed. Sign in again.')}}}
@@ -168,4 +169,37 @@ async function renderGamePreview(panel,games,g){
  form.append(title,select,week,input,button,reason,save,out);panel.append(form);
  form.onsubmit=async e=>{e.preventDefault();invalidate();const n=seq,id=select.value,raw=input.value;button.disabled=true;try{await authorize();if(g!==generation||n!==seq)return;const [records,teams,roster]=await Promise.all([request('/rest/v1/nfl_games?select=id,external_source,external_game_id,home_team_id,away_team_id,kickoff_at&id=eq.'+encodeURIComponent(id)),request('/rest/v1/nfl_teams?select=id,abbreviation&limit=100'),request('/rest/v1/nfl_game_rosters?select=player_id,team_id,nfl_players(external_source,external_player_id)&game_id=eq.'+encodeURIComponent(id)+'&limit=201')]);if(g!==generation||n!==seq)return;if(records.length!==1)throw Error('Game unavailable');const result=portalPreview({game:records[0],teams,roster,input:raw});out.append(renderResult({status:result.readyForReview?'Ready for human review — not imported':'Review required — not imported',issues:result.issues,final:result.final,credits:result.credits}));if(result.readyForReview&&week.value){snapshot={preview:result,game:records[0],teams,roster,week:week.value};save.disabled=false;}}catch(err){if(g===generation&&n===seq)out.textContent=err.message;}finally{button.disabled=false;}};
  save.onclick=async()=>{const snap=snapshot,why=reason.value.trim();if(!snap||g!==generation)return;if(!why){reason.focus();return;}if(!confirm('Save reviewed final score and '+snap.preview.credits.length+' fantasy credits? This does not publish results.'))return;const controls=[select,week,input,button,reason,save];controls.forEach(c=>c.disabled=true);snapshot=null;try{await authorize();if(g!==generation)return;const result=await savePreview({...snap,reason:why,reviewed:true,rpc});if(g===generation)out.replaceChildren(renderResult({status:'Saved — verification and publication still required',result}));}catch(err){if(g===generation)out.textContent=err.message;}finally{controls.forEach(c=>c.disabled=false);save.disabled=true;}};
+}
+
+$('recover').onclick=async()=>{
+ const email=$('signin').elements.email;
+ if(!email.reportValidity())return;
+ $('recover').disabled=true;
+ try{
+  await sendRecovery(email.value.trim(),request);
+  status('Check your email. Open the newest link in this browser to set your OB portal password.');
+ }catch{status('Could not send the link. Check the address and wait before retrying.')}
+ finally{$('recover').disabled=false}
+};
+$('newPassword').onsubmit=async event=>{
+ event.preventDefault();
+ const f=event.target;
+ if(f.elements.first.value!==f.elements.repeat.value){status('Passwords do not match.');return}
+ const save=f.querySelector('button');save.disabled=true;
+ try{
+  await authorize();
+  await request('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:f.elements.first.value}),redirect:'error',signal:AbortSignal.timeout(15000)});
+  try{await request('/auth/v1/logout?scope=local',{method:'POST',signal:AbortSignal.timeout(5000)})}catch{}
+  reset();status('Password set. Sign in with your new OB portal password.');
+ }catch{reset();status('Password change not confirmed. Try signing in before requesting another link.')}
+ finally{save.disabled=false}
+};
+if(location.search||location.hash){
+ $('login').hidden=true;
+ status('Checking your link…');
+ exchange(request).then(async a=>{
+  token=a.access_token;expiry=Date.now()+a.expires_in*1000;
+  await authorize();
+  $('newPassword').hidden=false;status('Choose a password for the OB administrator portal.');
+ }).catch(()=>{reset();status('This link could not be used. Request a new link and open it in the same browser.')});
 }

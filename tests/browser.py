@@ -18,10 +18,20 @@ with sync_playwright() as tool:
   p.set_default_timeout(3500)
   failures=[];calls=[]
   p.on('pageerror',lambda e:failures.append(str(e)))
+  challenge={}
   def mock(route):
    req=route.request
    key=req.url.split('?')[0].split('/')[-1]
    calls.append(key)
+   if key=='recover':
+    challenge.update(req.post_data_json)
+    assert challenge['code_challenge_method']=='s256'
+   if 'grant_type=pkce' in req.url:
+    import hashlib,base64
+    assert base64.urlsafe_b64encode(hashlib.sha256(req.post_data_json['code_verifier'].encode()).digest()).decode().rstrip('=')==challenge['code_challenge']
+   if key=='user':
+    assert req.method=='PUT' and req.headers.get('authorization')=='Bearer synthetic'
+
    data={'token':dict(access_token='synthetic',expires_in=3600),'get_admin_access':dict(authorized=True,role='owner'),
     'seasons':[dict(id=s,year=2026,name='Test season')],
     'nfl_games':[dict(id=g,season_id=s,home_team_id='h',away_team_id='a',kickoff_at='2026-01-11T18:00:00Z')],
@@ -33,8 +43,22 @@ with sync_playwright() as tool:
    route.fulfill(json=data,headers={'access-control-allow-origin':'*','content-range':'0-0/0'})
   p.route('https://**/*',mock)
   try:
-   p.goto('http://127.0.0.1:%d/ob-admin/'%server.server_port)
-   p.fill('input[type=email]','tester@example.invalid');p.fill('input[type=password]','fixture')
+   p.goto('http://127.0.0.1:%d/'%server.server_port+os.environ.get('PORTAL_PATH','ob-admin/'))
+   home=p.url
+   p.fill('input[type=email]','tester@example.invalid')
+   p.click('#recover')
+   p.get_by_text('Check your email.',exact=False).wait_for()
+   p.goto(home+'?code=test-only')
+   p.fill('[name=first]','Sample-test-only');p.fill('[name=repeat]','Mismatch-test-only')
+   p.click('#newPassword button')
+   assert 'user' not in calls and p.url==home
+   p.fill('[name=repeat]','Sample-test-only');p.click('#newPassword button')
+   p.get_by_text('Password set.',exact=False).wait_for()
+   assert calls.count('user')==1
+   p.goto(home+'?code=test-only')
+   p.get_by_text('This link could not be used.',exact=False).wait_for()
+   assert calls.count('token')==1
+   p.fill('input[type=email]','tester@example.invalid');p.fill('#signin input[type=password]','fixture')
    p.click('#signin button')
    p.click('nav button:text-is("Postseason")')
    p.locator('#content select').nth(0).select_option(s)

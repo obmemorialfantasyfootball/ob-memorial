@@ -47,3 +47,9 @@ Signed-in retest passed. The January 5, 2025 preview displayed 14 eligible games
 Preview commit 854e3b0 adds Dashboard → NFL roster → Find players. The browser requests the selected ESPN team directly. Active QB, RB, WR, TE and K listings require administrator review and do not guarantee game participation. Directory import requires selection and confirmation. Game assignment is optional. No recurring job was enabled.
 
 With the captured Colts response, browser tests at 390 and 1366 pixels showed 16 players and exercised cancellation and a mocked import. Signed-in preview verification is pending. Check IND without importing.
+
+## Saved player assignment
+
+Owner confirmed 16 IND results and saved three players. Preview 5940973 adds Select saved for exact ESPN ID, name and position matches. Directory only remains the default. An upcoming team game must be imported first for a persistent assignment.
+
+The phone and desktop tests cover selection and a simulated game import. tests/roster-rollback.sql requires the three saved Colts. It verified three assignments, three unchanged on repeat and three players available through the scoring roster join. After rollback there were three players, no seasons, games or assignments. No real scoring run yet.

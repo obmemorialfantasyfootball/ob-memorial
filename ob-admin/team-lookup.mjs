@@ -41,7 +41,12 @@ export function teamPanel({panel,request,rpc,authorize,current}){
    await authorize();if(!current())return;
    if(await rpc('admin_consume_nfl_retrieval_limit',{})!==true)throw Error('Retrieval limit reached. Try again in ten minutes.');
    const {year,players}=await loadTeam(code);if(!current())return;
-   const teams=await request('/rest/v1/nfl_teams?select=id,abbreviation&limit=100');
+   const [teams,directory]=await Promise.all([
+    request('/rest/v1/nfl_teams?select=id,abbreviation&limit=100'),
+    rpc('admin_lookup_player_ids',{p_source:'espn',p_ids:players.map(p=>p.external_id)})
+   ]);
+   const index=new Map(directory.map(p=>[p.external_id,p]));
+   const saved=players.map(p=>{const d=index.get(p.external_id);return Boolean(d?.player_id&&d.name===p.name&&d.position===p.position)});
    const teamIds=new Map(teams.map(t=>[t.abbreviation,t.id])),codes=new Map(teams.map(t=>[t.id,t.abbreviation]));
    const id=teamIds.get(code);if(!id)throw Error('Team mapping unavailable.');
    const games=await request('/rest/v1/nfl_games?select=id,home_team_id,away_team_id,kickoff_at,status&or=(home_team_id.eq.'+id+',away_team_id.eq.'+id+')&order=kickoff_at.asc&limit=1000');
@@ -49,7 +54,9 @@ export function teamPanel({panel,request,rpc,authorize,current}){
    msg.textContent=code+' · '+year+' · '+players.length+' active players at QB, RB, WR, TE and K. Check availability before assigning a game.';
    const field=el('fieldset'),all=el('button','Select all'),clear=el('button','Clear');
    all.type=clear.type='button';field.append(el('legend','Players to import'),all,clear);
-   const boxes=players.map(p=>{const l=el('label'),box=el('input');box.type='checkbox';l.append(box,' '+p.position+' · '+p.name);field.append(l);return box});
+   const count=saved.filter(Boolean).length,selectSaved=el('button','Select saved ('+count+')');
+   selectSaved.type='button';selectSaved.disabled=!count;field.insertBefore(selectSaved,clear);
+   const boxes=players.map((p,i)=>{const l=el('label'),box=el('input');box.type='checkbox';l.append(box,' '+p.position+' · '+p.name+(saved[i]?' · Saved':''));field.append(l);return box});
    const game=el('select'),dest=el('label','Save to'),save=el('button','Import selected players');
    game.add(new Option('Player directory only',''));
    for(const g of games){
@@ -61,7 +68,9 @@ export function teamPanel({panel,request,rpc,authorize,current}){
    const update=()=>{const n=boxes.filter(b=>b.checked).length;save.disabled=!n;save.textContent='Import selected players ('+n+')'};
    field.onchange=update;
    for(const btn of [all,clear])btn.onclick=()=>{boxes.forEach(b=>b.checked=btn===all);update()};
-   list.append(field,dest,save);
+   selectSaved.onclick=()=>{boxes.forEach((b,i)=>b.checked=saved[i]);update()};
+   if(game.options.length===1)list.append(el('p','No upcoming '+code+' game in this season’s schedule. Import a matching game from the schedule lookup before assigning players.'));
+   list.append(dest,field,save);
    save.onclick=async()=>{
     const rows=players.filter((p,i)=>boxes[i].checked),match=games.find(g=>g.id===game.value);
     if(!rows.length||!current()||save.disabled)return;

@@ -16,7 +16,8 @@ with sync_playwright() as tool:
  for width in [390,1366]:
   p=b.new_page(viewport={'width':width,'height':850})
   p.set_default_timeout(15000 if os.getenv('LIVE_ESPN') else 3500)
-  failures=[];calls=[]
+  failures=[];calls=[];directory={}
+  p.clock.set_fixed_time('2026-12-19T12:00:00Z')
   p.on('pageerror',lambda e:failures.append(str(e)))
   challenge={}
   def mock(route):
@@ -48,10 +49,20 @@ with sync_playwright() as tool:
     else:
      player=dict(id='123',fullName='Test Player',position=dict(abbreviation='QB'),status=dict(type='active'))
      data=dict(team=dict(id='11',abbreviation='IND'),season=dict(year=2026),athletes=[dict(position='offense',items=[player]),dict(position='practiceSquad',items=[player])])
+   if key=='nfl_games' and 'or=' in req.url:
+    data=[dict(id=g,home_team_id=s,away_team_id='a',status='scheduled',kickoff_at='2026-12-27T18:00:00Z')]
+   if key=='admin_lookup_player_ids':
+    data=[directory.get(x,dict(external_id=x,player_id=None)) for x in req.post_data_json['p_ids']]
+   if key=='admin_import_roster_batch':
+    assert req.post_data_json==dict(p_game=g,p_roster=[dict(player_id=s,team_id=s)])
+    data=dict(inserted=1,unchanged=0,conflicts=0,players=[dict(player_id=s,team_id=s,status='inserted')])
    if key=='admin_import_player_batch':
     rows=req.post_data_json['p_players']
     assert len(rows)==1
-    data=dict(inserted=1,unchanged=0,conflicts=0,players=[dict(player_id=s,external_id=rows[0]['external_id'],status='inserted')])
+    x=rows[0]['external_id']
+    new=x not in directory
+    directory[x]=dict(rows[0],player_id=s)
+    data=dict(inserted=int(new),unchanged=int(not new),conflicts=0,players=[dict(player_id=s,external_id=x,status='inserted' if new else 'unchanged')])
    if key=='scoreboard':
     assert 'authorization' not in req.headers and 'apikey' not in req.headers and 'referer' not in req.headers
     assert req.url.endswith('scoreboard?dates=20250105')
@@ -105,6 +116,14 @@ with sync_playwright() as tool:
    p.locator('.lookup button:text-is("Import selected players (1)")').click()
    p.get_by_text('1 new · 0 unchanged · 0 conflicts.',exact=True).wait_for()
    assert 'admin_import_roster_batch' not in calls
+   p.get_by_text('Find players',exact=True).click()
+   p.get_by_text('Select saved (1)',exact=True).click()
+   assert p.locator('.lookup input:checked').count()==1
+   p.locator('.lookup select').last.select_option(g)
+   p.once('dialog',lambda d:d.accept())
+   p.get_by_text('Import selected players (1)',exact=True).click()
+   p.get_by_text('Game roster updated. 1 added',exact=False).wait_for()
+   assert calls.count('admin_import_roster_batch')==1
    p.fill('.schedule-panel input','2025-01-05')
    p.click('.schedule-panel button')
    p.get_by_text('Preview only.',exact=False).wait_for()

@@ -46,7 +46,7 @@ ID,Workstream,Task,Status,Dependencies,Implementation evidence,Testing evidence,
 6.6,Public website,Connect postseason game results and standings.,in progress,6.5,Published-only RPCs,Public module tests,Season and published snapshots pending,ob-postseason-public/data.mjs
 6.7,Public website,Connect championship results.,in progress,6.6,Published-only RPCs,Public module tests,Season and published snapshots pending,ob-postseason-public/data.mjs
 6.8,Public website,Complete navigation and visual consistency.,not started,6.1,—,—,No verified implementation in this review,—
-7.1,Historical data and contest rules,Verify official scoring rules.,in progress,—,Reviewed distance tables and household limit,Compared with entry structure,Bonus and household enforcement need confirmation,official-rules.pdf
+7.1,Historical data and contest rules,Verify official scoring rules.,in progress,—,Reviewed distance tables and household limit,"600 distance cases, four fixed values and 58-row count passed in tests/regular-rollback.sql",Bonus and household enforcement need confirmation,official-rules.pdf
 7.2,Historical data and contest rules,Resolve outstanding postseason rule decisions.,blocked,7.1,Policy controls exist,No active season,Confirm playoff decisions before activation,postseason policy tables
 7.3,Historical data and contest rules,Import historical participant records.,not started,8.4,—,—,No verified implementation in this review,—
 7.4,Historical data and contest rules,Import historical weekly entries and results.,not started,7.3,—,—,No verified implementation in this review,—
@@ -54,7 +54,7 @@ ID,Workstream,Task,Status,Dependencies,Implementation evidence,Testing evidence,
 7.6,Historical data and contest rules,Configure active season and contest settings.,not started,7.1 8.3,—,—,No verified implementation in this review,—
 7.7,Historical data and contest rules,Verify qualification and tiebreaking procedures.,not started,7.2,—,—,No verified implementation in this review,—
 8.1,Security and reliability,Complete a fresh database security audit.,in progress,—,45 tables use RLS,No anonymous table grants or signed-in direct writes,"Review 6 anon and 117 authenticated definer RPC grants, 23 no-policy tables",Supabase security advisor
-8.2,Security and reliability,Verify administrator permissions.,in progress,8.1,Role checks,"Non-admin denied requirements, limiter and admin grant",Owner positive test pending,SQL rollback test
+8.2,Security and reliability,Verify administrator permissions.,in progress,8.1,Role checks,"Owner verified and rollback executed. Non-admin denied scoring access, limiter and grants",Browser sign-in pending,SQL rollback test
 8.3,Security and reliability,Establish authorized administrator accounts.,implemented,owner verification,Confirmed owner with audit record,Authenticated SQL role returned authorized owner,Browser sign-in and redirect pending,Supabase Auth and admin_users
 8.4,Security and reliability,Verify participant data privacy.,in progress,8.1,Restricted table access,No anonymous table grants,Review public result payloads,public schema
 8.5,Security and reliability,Test concurrent submissions and scoring operations.,not started,4.1 3.2,—,—,No verified implementation in this review,—
@@ -63,7 +63,7 @@ ID,Workstream,Task,Status,Dependencies,Implementation evidence,Testing evidence,
 8.8,Security and reliability,Configure backup and recovery procedures.,not started,10.4,—,—,No verified implementation in this review,—
 8.9,Security and reliability,Verify secret and credential protection.,in progress,8.1,Edge secrets from environment,"Source scan, no server credential in client config",Rotation and service access review pending,config.js and Edge adapters
 9.1,Full system acceptance testing,Simulate a complete regular-season contest.,not started,9.2 9.3 9.4 9.5,—,—,No verified implementation in this review,—
-9.2,Full system acceptance testing,Test selection sheet creation through publication.,not started,3.4,—,—,No verified implementation in this review,—
+9.2,Full system acceptance testing,Test selection sheet creation through publication.,in progress,3.4,"Created and assigned draft rules, week and 14 groups",Incomplete sheet returned errors in rollback,Valid sheet and publication pending,tests/regular-rollback.sql
 9.3,Full system acceptance testing,Test participant entry through confirmation.,in progress,4.7,"Weekly review, mock draft receipt",Two widths,No weekly write or delivery,tests/browser.py
 9.4,Full system acceptance testing,Test NFL retrieval through scoring approval.,in progress,1.8,Read-only server review,Historical replay,Owner approval pending,tests/edge.mjs
 9.5,Full system acceptance testing,Test weekly and season standings publication.,not started,6.3,—,—,No verified implementation in this review,—

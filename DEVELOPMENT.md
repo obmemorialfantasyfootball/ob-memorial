@@ -147,3 +147,9 @@ The OB account authorized the private script. V2 pins the public OAuth audience 
 After explicit approval, one OB Gmail self-test completed through Apps Script and the isolated V2 owner-check function. The unique receipt ID matched an unread inbox result and the singleton recorded accepted. The consumed test row remains in place to prevent a repeat. Zero contest entries and zero participant email records. No participant delivery or scheduler enabled. Delivery to external addresses remains untested.
 
 The organizer confirmed receiving the one owner test. tests/gmail-schedule.mjs checks the five-minute schedule in simulation, including the owner-mode lock, duplicate starts, overlapping runs, 288 idle ticks, 101 synthetic jobs across a simulated quota reset, and stopping without removing unrelated triggers. No live trigger installed and no further email sent.
+
+## Weekly submission windows
+
+Admin approval promotes a validated regular-season draft to open. The existing public form and submission checks enforce the time window. The new private job ob-close-expired-regular-weeks runs once a minute in OB. It locks expired open regular weeks, skips busy rows for the next run, and changes only their status to closed. Existing audit logging records changes. No score publication, email, or intake activation. The first live run succeeded on an empty queue.
+
+For a privileged rollback rehearsal concatenate weekly-continuity.sql up to but excluding its first set local role anon line with tests/weekly-window.sql. Verified early rejection, access to 14 groups, exact cutoff rejection, repeat safety, draft isolation and audit history. Preview 086fc5a displays scheduled and elapsed windows with Eastern timestamps. Node daylight saving tests and bundled mocked browser regressions passed at 390 and 1366 pixels.

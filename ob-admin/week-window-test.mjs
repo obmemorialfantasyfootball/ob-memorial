@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {weekCell} from './week-window.mjs';
+const row={opens_at:'2026-10-30T17:00:00Z',deadline_at:'2026-11-01T18:00:00Z',status:'open'};
+const start=Date.parse(row.opens_at),end=Date.parse(row.deadline_at);
+assert.match(weekCell(row,'opens_at'),/1:00 PM EDT/);
+assert.match(weekCell(row,'deadline_at'),/1:00 PM EST/);
+for(const [time,label] of [[start-1,'Scheduled'],[start,'Open'],[end-1,'Open'],[end,'Deadline passed']])assert.equal(weekCell(row,'status',time),label);
+assert.equal(weekCell({...row,status:'draft'},'status',end),'draft');
+assert.equal(weekCell({...row,opens_at:null},'status',end),'Check dates');
+console.log('Eastern time, daylight saving, opening and deadline boundaries passed');

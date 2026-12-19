@@ -11,7 +11,7 @@ ID,Workstream,Task,Status,Dependencies,Implementation evidence,Testing evidence,
 2.2,Scheduled automation,Automatic roster updates.,in progress,2.1,On-demand ESPN lookup and reviewed import,Colts response at phone and desktop widths,Signed-in lookup passed. Recurring job pending,team-lookup.mjs and espn-roster.mjs
 2.3,Scheduled automation,Automatic game statistics retrieval.,in progress,2.1,Manual administrator trigger,Local handler checks,No recurring job,NFL V4
 2.4,Scheduled automation,Automatic scoring preparation.,in progress,2.3 1.7,On-demand preparation for all verified games,Two games and three entries,Recurring retrieval and scheduling pending,weekly-review.mjs
-2.5,Scheduled automation,Contest opening and closing automation.,not started,3.4,—,—,No verified implementation in this review,—
+2.5,Scheduled automation,Contest opening and closing automation.,in progress,3.4,Approved weekly sheets use opens_at and deadline_at. OB cron closes expired regular weeks each minute,"Live scheduled invocation succeeded. SQL rollback verified pre-open, open, cutoff, audit, draft and repeat. Eastern clock and bundled browser checks passed",Real contest intake remains disabled. No live week used.,tests/weekly-window.sql and ob-admin/week-window.mjs
 2.6,Scheduled automation,Failed-task notifications.,not started,5.1,—,—,No verified implementation in this review,—
 2.7,Scheduled automation,Retry handling and duplicate prevention.,not started,2.3,—,—,No verified implementation in this review,—
 2.8,Scheduled automation,Free-tier usage verification.,not started,2.1,—,—,No verified implementation in this review,—

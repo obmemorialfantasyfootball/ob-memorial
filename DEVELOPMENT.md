@@ -157,3 +157,9 @@ For a privileged rollback rehearsal concatenate weekly-continuity.sql up to but 
 ## Eastern draft forms
 
 Weekly contests now uses date and time controls in Eastern time. A new Sunday suggests 1 PM Eastern as the editable deadline. Draft editing loads saved values. The validation rejects nonexistent or ambiguous local times and deadlines beyond the official cutoff. Tests covered a Pacific browser at 360 and 1366 pixels with mocked requests, Node in Tokyo and an OB database rollback across the November transition. The 2026 draft remained intact.
+
+## Draft roster builder
+
+Selection groups now has a draft builder for the standard OB template. It queries eligible imported rosters for the chosen Sunday, filters by group position or defense conference, and stages choices until one confirmed save. The batch RPC locks the editable week, checks assignment and duplicates, and calls the existing option validator for each item. No automatic publication. Use the individual tools for custom position labels, removals and the bonus.
+
+Deployed the OB migration and ran tests/weekly-continuity.sql with transactional batch inserts. Wrong conference and duplicate cases left no partial data. Three receipts, privacy and 25/20/16 results passed. tests/sheet-browser.py passed against the bundled portal with mocked requests at 360 and 1366 pixels. The existing broader browser regression passed at 390 and 1366. No real draft was created.

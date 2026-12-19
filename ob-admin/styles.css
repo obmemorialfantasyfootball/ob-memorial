@@ -7,3 +7,11 @@
 .lookup fieldset{min-width:0;border:1px solid #ccd4de;border-radius:8px}.lookup input[type=checkbox]{width:20px;height:20px;vertical-align:middle;display:inline-block}.lookup fieldset label{padding:6px 0;margin:0;border-bottom:1px solid #edf0f4}
 .auto-scoring table{table-layout:fixed;width:100%;min-width:0;overflow-wrap:anywhere}.auto-scoring th:first-child{width:38%}.auto-scoring th:nth-child(2){width:32%}.auto-scoring td,.auto-scoring th{padding:7px 3px}.auto-scoring select{max-width:100%}
 .weekly-review,.weekly-review>div{min-width:0;max-width:100%}.weekly-table{overflow-x:auto}.weekly-table table{min-width:0;font-variant-numeric:tabular-nums}.weekly-table td,.weekly-table th{padding:7px 5px;overflow-wrap:anywhere}
+.sheet-builder{border:1px solid #c6ced9;border-top:4px solid #b88624;background:#f6f8fb;border-radius:8px;padding:14px;overflow-wrap:anywhere}
+.sheet-builder h3{margin:0}.sheet-builder button{min-height:42px;margin:3px 0;white-space:normal}
+.sheet-builder button:disabled{opacity:.55}
+.sheet-builder input,.sheet-builder select{font-size:16px;min-width:0;max-width:100%}
+.sheet-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:5px;max-height:270px;overflow:auto}
+.sheet-choices button{text-align:left}
+.sheet-builder h4+div>div{padding:8px 0;border-bottom:1px solid #d8dfe8}
+.sheet-builder h4+div button{background:white;color:#243853;border:1px solid #a1b2c7;margin-left:4px}

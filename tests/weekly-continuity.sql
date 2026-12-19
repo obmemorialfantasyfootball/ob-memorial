@@ -26,11 +26,25 @@ begin
      pos:=case when i<=2 then 'QB' when i<=6 then 'RB' when i<=10 then 'WR' when i=11 then 'TE' else 'K' end;
      player:=(public.admin_import_nfl_player('rollback',current_setting('ob_test.run')||i,'Test player '||i,pos)->>'player_id')::uuid;
      perform public.admin_import_game_roster(game,player,buf);
-     perform public.admin_add_option(grp,player,null,game);
-   else
-     perform public.admin_add_option(grp,null,case when i=13 then gb else buf end,game);
    end if;
  end loop;
+ declare sheet jsonb; items jsonb; wrong jsonb;
+ begin
+  sheet:=public.admin_sheet_builder(w);
+  if jsonb_array_length(sheet->'groups')<>14 or jsonb_array_length(sheet->'candidates')<>14 then raise exception 'Expected 14 candidates and groups';end if;
+  select jsonb_agg(jsonb_build_object('grp',g->>'id','game',v->>'game','player',v->>'player','team',v->>'team') order by (g->>'number')::int)
+  into items from jsonb_array_elements(sheet->'groups') g join jsonb_array_elements(sheet->'candidates') v
+   on v->>'category'=g->>'category' and ((g->>'number')::int>12 or v->>'name'='Test player '||(g->>'number'));
+  wrong:=jsonb_set(items,'{13,grp}',items->12->'grp');
+  begin
+   perform public.admin_add_sheet_batch(w,wrong);raise exception 'Wrong conference accepted';
+  exception when others then if sqlerrm<>'Check group, game and roster' then raise;end if;end;
+  begin
+   perform public.admin_add_sheet_batch(w,jsonb_set(items,'{1}',items->0));raise exception 'Duplicate accepted';
+  exception when others then if sqlerrm<>'Already on sheet' then raise;end if;end;
+  if exists(select 1 from public.selection_options where week_id=w) then raise exception 'Partial save';end if;
+  if public.admin_add_sheet_batch(w,items)<>14 then raise exception 'Missing options';end if;
+ end;
  select id into grp from public.selection_groups where week_id=w and group_number=12;
  player:=(public.admin_import_nfl_player('rollback',current_setting('ob_test.run')||'k2','Alternate kicker','K')->>'player_id')::uuid;
  select id into gb from public.nfl_teams where abbreviation='IND';

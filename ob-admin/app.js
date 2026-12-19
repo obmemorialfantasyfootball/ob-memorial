@@ -1,3 +1,4 @@
+import {sheetBuilder} from './sheet-builder.mjs';
 import {weekCell,bindWeekForm,validateTimes} from './week-window.mjs';
 import {visibility} from './board-visibility.mjs';
 import {weeklyReview} from "./weekly-review.mjs";
@@ -61,6 +62,7 @@ async function renderActions(section,rows,access,g){
  request('/rest/v1/nfl_players?select=id,name,position&limit=1000'),
  request('/rest/v1/nfl_teams?select=id,name,conference&limit=100')]);
  if(g!==generation)return;
+ sheetBuilder({panel,weeks,rpc,authorize,current:()=>g===generation});
  const draftIds=new Set(weeks.map(w=>w.id)), draftGroups=rows.filter(r=>draftIds.has(r.week_id));
  const week=choose('p_week','Draft week',weeks.map(w=>[w.id,w.name+' · '+w.slate_date]));
  const group=choose('p_group','Group',draftGroups.map(r=>[r.id,weeks.find(w=>w.id===r.week_id)?.name+' · Group '+r.group_number+' · '+r.label]));

@@ -163,3 +163,9 @@ Weekly contests now uses date and time controls in Eastern time. A new Sunday su
 Selection groups now has a draft builder for the standard OB template. It queries eligible imported rosters for the chosen Sunday, filters by group position or defense conference, and stages choices until one confirmed save. The batch RPC locks the editable week, checks assignment and duplicates, and calls the existing option validator for each item. No automatic publication. Use the individual tools for custom position labels, removals and the bonus.
 
 Deployed the OB migration and ran tests/weekly-continuity.sql with transactional batch inserts. Wrong conference and duplicate cases left no partial data. Three receipts, privacy and 25/20/16 results passed. tests/sheet-browser.py passed against the bundled portal with mocked requests at 360 and 1366 pixels. The existing broader browser regression passed at 390 and 1366. No real draft was created.
+
+## Two-team game roster review
+
+Dashboard → Game roster review loads upcoming Sunday matchups from OB. Find both rosters uses the existing bounded ESPN lookup and counts each team against the retrieval limit. Review selections before saving. Active roster status does not establish game participation. The existing single-team tool remains available.
+
+The new admin-only transaction checks the expected season, game time, teams and player identities before committing directory and roster additions together. Synthetic rollback covered both clubs, repeat import, stale kickoff and a late conflict without partial writes. The OB lookup returned IND at TEN with the original three assignments. Mocked browser checks at 360 and 1366 pixels covered locked existing players, cross-team duplicates, a season mismatch and a reviewed batch. Real assignments and the public site were unchanged.

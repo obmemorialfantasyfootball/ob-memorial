@@ -160,7 +160,7 @@ with sync_playwright() as tool:
    assert 'admin_import_schedule_batch' not in calls
    p.fill('.schedule-panel input','2026-12-20')
    p.click('.schedule-panel button')
-   p.select_option('.schedule-panel:not(.lookup) select',s)
+   p.select_option('.schedule-panel:not(.lookup):not(.matchup) select',s)
    p.once('dialog',lambda d:d.dismiss())
    p.get_by_text('Import reviewed schedule',exact=True).click()
    assert 'admin_import_schedule_batch' not in calls

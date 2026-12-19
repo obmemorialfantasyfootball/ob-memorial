@@ -15,3 +15,9 @@
 .sheet-choices button{text-align:left}
 .sheet-builder h4+div>div{padding:8px 0;border-bottom:1px solid #d8dfe8}
 .sheet-builder h4+div button{background:white;color:#243853;border:1px solid #a1b2c7;margin-left:4px}
+.matchup-teams{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr))}
+.matchup-teams fieldset{min-width:0;border:1px solid #c5cfd9;border-radius:8px}
+.matchup-teams legend{font-weight:bold}
+.matchup-teams input[type=checkbox]{display:inline-block;width:18px;height:18px;vertical-align:middle}
+.matchup-teams label{overflow-wrap:anywhere}
+.matchup button:disabled{opacity:.55;cursor:default}

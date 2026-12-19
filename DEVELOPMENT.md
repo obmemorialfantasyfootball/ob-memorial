@@ -1,0 +1,24 @@
+# OB Memorial development log • December 19, 2026
+
+The development branch is admin-portal-development. Never merge its root index over the live site. The branch began at a Week 14 snapshot. Main and the live site already link to Week 15 Jotform. Release requires a separate review of the files to publish and explicit cutover approval.
+
+## Recovery and implementation
+
+- Reconstructed MASTER-TRACKER.csv from the 80 supplied tasks. Dependencies are working estimates. A task marked not started has no confirmed implementation in this review. The earlier 2,843 checks and completion percentages could not be verified. Supabase listed 136 migrations.
+- Restored admin V30, processor V22, weekly V11, draft V6, public postseason V2 and invitation worker V2. Commit 5b9cb68 contains the integrated development sources.
+- Deployed postseason-nfl-retrieval V3 then V4. Verified JWT enforcement setting and all 17 source files after each deployment. V4 cross-checks scoring plays against drives and running scores. Chicago at Green Bay showed a failed two-point attempt with value 2. V4 uses the scoreboard change. Punt return distance and recipients require independent evidence. No blank statistic becomes zero.
+- Admin V31 displays server previews. Unknown yardage, unresolved credits or a conflicting score prevent automatic import. Reviewed imports remain separate from approvals. No live game exists in Supabase. Test a signed-in owner with a synthetic, approved schedule and published test rosters before activation.
+- Verified the first owner by email, wrote an audited owner grant, and checked get_admin_access under the authenticated database role. A non-admin was denied the scoring requirements, retrieval limiter and administrator mutation. The verification link failed to land on a usable page. Confirm the Auth site URL and allowlist in the dedicated dashboard before sending more links. The website login still needs a usable credential and a hosted callback.
+- Staged ob-weekly-entry and ob-postseason-preferences V1. These participant endpoints do not require an admin JWT. They deny submissions by default. Weekly requires OB_WEEKLY_ACTIVATED, ENTRY_ENABLED, ENTRY_RATE_SECRET and Turnstile credentials plus the browser flag and site key. Draft requires OB_DRAFT_ACTIVATED and OB_DRAFT_RATE_SECRET. Leave flags off until abuse protection, privacy and end-to-end checks pass. Use the server secret store. Never publish server directories or tests.
+- Draft menus move selections to any earlier rank without duplicating players. Verify the nine slots and all position orders before confirming. Reopen the private invitation to check an uncertain receipt.
+- No participant communications, payments, schedule activation, production scoring or Jotform changes. No historical data import. No service keys in browser code.
+
+## Reproduction
+
+Run from the development branch with Node 24, Python, Playwright and Chromium. Use a local static server for development only.
+
+1. Run `bash tests/check.sh` for 74 module scripts and the mocked handler suite. Run `python package.py` to emit the 17-file deployment JSON to standard output.
+2. Run `python tests/browser.py` with CHROMIUM pointing to the browser binary if needed. The tests use synthetic data, mocked requests and 390 and 1366 pixel widths.
+3. Run `python tests/probe.py` only while both gateways are closed. It checks the live disabled responses, origin denial, preflight, missing JWT and public contest list.
+4. For historical replay fetch the fixed ESPN NFL summary URL in the handler with event IDs 401671827, 401671840, 401671844, 401671880, 401671881 and 401671883. Pass the six local JSON paths to `node tests/edge.mjs`. The first three exercise Sunday scoring and the other three exercise the postseason handler with synthetic database mappings. On December 19 all six matched. Changed playoff finals failed reconciliation as expected. Direct ESPN access from the deployed function remains untested.
+5. For a rollback, restore the previous development commit. The previous standalone V2 source is in tests/retrieval-v2.ts. Keep JWT verification enabled for NFL retrieval. Reverting to V2 also requires reverting the portal preview consumer. Do not roll back the live site.

@@ -91,3 +91,7 @@ The development participant form now displays a printable receipt for a confirme
 ## Submission limits
 
 Database rollback verified 10 allowed requests per bucket, two denied, another bucket unaffected and no direct anonymous or authenticated execution. Weekly entries stay disabled pending a dedicated OB Turnstile widget and live verification.
+
+## Turnstile public key
+
+Weekly development form configured with the supplied public key. Submission remains disabled. Verify server secret, hostname and rate-limit secret before testing.

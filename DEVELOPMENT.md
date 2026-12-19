@@ -141,3 +141,7 @@ Node tests/gmail-flow.mjs with the synthetic confirmation rollback array on stdi
 ## Google authorization verified
 
 The OB account authorized the private script. V2 pins the public OAuth audience in gmail-index.ts and uses the separate owner-check queue only. checkSetup reported 100 recipients remaining and owner-check. A manual processConfirmations execution with no jobs completed successfully. No trigger started. No participant jobs, contest entries or probe rows were present. The SQL rollback and handler tests verify a single claim, fixed OB destination and single acknowledgment. A live owner email requires explicit authorization and a single private probe row.
+
+## Owner delivery verified
+
+After explicit approval, one OB Gmail self-test completed through Apps Script and the isolated V2 owner-check function. The unique receipt ID matched an unread inbox result and the singleton recorded accepted. The consumed test row remains in place to prevent a repeat. Zero contest entries and zero participant email records. No participant delivery or scheduler enabled. Delivery to external addresses remains untested.

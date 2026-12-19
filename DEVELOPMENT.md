@@ -83,3 +83,7 @@ Browser tests at 390 and 1366 px used captured ESPN summary and play data with m
 Owner confirmed the live 72-point replay. Preview ba0fd60 adds Weekly contests → Weekly scoring and standings. Closed weeks display required games and verification status. All games must be verified before the panel shows picks, bonus points and provisional rankings. Confirmation calculates scores. Position approval and publication remain separate.
 
 Phone and desktop browser tests used mocked responses. Both variants of tests/multi-week-rollback.sql ran in the OB development database. Two games and three synthetic entries produced 25, 20 and 16 points. Reopening, approval, publication and lock passed. Tie mode produced ranks 1/1/3 and blocked untied approval. No test records retained. No scheduled retrieval or live participant week yet.
+
+## Weekly entry receipts
+
+The development participant form now displays a printable receipt for a confirmed submission with the week, participant, all 14 picks and bonus. Clearing the receipt resets the shared device form. No automatic retry follows an uncertain response. The mobile and desktop receipt tests intercept the challenge and submission endpoints locally. The OB database rollback accepted separate addresses, rejected a duplicate after trimming and case normalization, and verified 28 picks and two email log records. Live submission and delivery remain disabled. Concurrent database submissions and the real verification gateway still need testing.

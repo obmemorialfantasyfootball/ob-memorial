@@ -26,3 +26,7 @@ V10: server/webhook.mjs implements raw-body Svix-style HMAC verification, 300-se
 
 ## V11: disabled-by-default server operations
 Separate Deno entrypoints: `server/operations-index.ts` and `server/webhook-index.ts`. Deploy separately only after runtime and provider verification. Operations accepts POST routes ending in `/process` or `/cleanup`, with a dedicated high-entropy bearer secret (`EMAIL_OPERATIONS_SECRET`, minimum 32 characters). `EMAIL_OPERATIONS_ENABLED=true` enables processing; `EMAIL_WEBHOOK_ENABLED=true` enables signed provider events using `RESEND_WEBHOOK_SECRET`. Server credentials only. Suggested provisional cadence: process every minute, cleanup daily. No scheduler or deployment is configured. Processing claims at most 10 emails then recovers 100 notifications; cleanup invokes both bounded cleanup RPCs. Partial failures may occur after earlier operations commit; inspect interrupted emails before reconciliation. Gateway authentication configuration and Deno compatibility require deployment testing. Never expose secrets in browser config.
+
+## December 19 development status
+
+The weekly endpoint is deployed with submissions disabled. The development client also defaults to disabled. Run CHROMIUM=/path/to/chromium python tests/receipt-browser.py from the development root for local mocked receipt checks. The receipt is available only on the current page until printed or saved. Live challenge configuration and gateway acceptance are pending.

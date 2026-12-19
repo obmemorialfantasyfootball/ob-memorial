@@ -70,19 +70,20 @@ begin
  receipt:=public.submit_entry(w,'Synthetic participant','Synthetic@example.invalid',picks,answers);
  if receipt is null then raise exception 'No receipt';end if;
  begin
-   perform public.submit_entry(w,'Duplicate participant','synthetic@EXAMPLE.invalid',picks,answers);
+   perform public.submit_entry(w,'Duplicate participant','  synthetic@EXAMPLE.invalid  ',picks,answers);
    raise exception 'Duplicate accepted';
  exception when others then
    if sqlerrm<>'Entry already submitted' then raise; end if;
  end;
+ if public.submit_entry(w,'Second participant','second@example.invalid',picks,answers) is not distinct from receipt then raise exception 'Receipt reused'; end if;
 end $$;
 reset role;
 do $$
 declare w uuid:=current_setting('ob_test.week')::uuid;
 begin
- if (select count(*) from public.entries where week_id=w)<>1 or
- (select count(*) from public.entry_picks where week_id=w)<>14 or
- (select count(*) from public.email_log l join public.entries e on e.id=l.entry_id where e.week_id=w)<>1 then raise exception 'Unexpected write counts';end if;
+ if (select count(*) from public.entries where week_id=w)<>2 or
+ (select count(*) from public.entry_picks where week_id=w)<>28 or
+ (select count(*) from public.email_log l join public.entries e on e.id=l.entry_id where e.week_id=w)<>2 then raise exception 'Unexpected write counts';end if;
 end $$;
 set local role authenticated;
 select public.admin_close_week(current_setting('ob_test.week')::uuid);

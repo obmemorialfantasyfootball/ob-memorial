@@ -338,3 +338,13 @@ tests/rank-session.py uses the actual bundled draft page, private link and recei
 One owner-only Gmail invitation arrived. The browser did not open a new tab on the Gmail click, so the exact received link was opened directly in a new tab. The deployed preview accepted 98 practice rankings and nine priorities. Storage confirmed WR first and Justin Jefferson first at WR. Reopening showed the same receipt without a second form. The owner received the matching 36-character confirmation. Both manual sender runs recorded accepted delivery. No recurring trigger was added.
 
 This exercised the live browser, hosted gateway and Gmail with temporary isolated database storage. Normal participant queues and storage still require a separate release check. Both functions returned to their original source at version 5. Draft unavailable (503) verified. Temporary storage and function removed. Contest invitations, deliveries and preferences all remained at zero.
+
+## December 19 • Simultaneous postseason submissions
+
+The hosted OB preferences gateway was temporarily restricted to a random test season. A service-only adapter routed requests to an isolated schema with copies of the deployed PostgreSQL submission, window, invitation and readback functions, table checks and unique indexes. No participant queues or emails were used. The test did not exercise production foreign keys, user devices or scoring.
+
+- Sent ten HTTP requests in one pg_net batch with distinct rankings for 126 candidates and nine priorities each. The first write held its lock an extra second to force contention. Peak overlap was ten PostgreSQL sessions. All ten returned 200 with different confirmation IDs. Each ID, ranking and priority order matched the intended record. The 1.084 second database interval includes the artificial hold.
+- Reset two synthetic entries and raced two conflicting payloads per invitation. Four sessions overlapped. Each invitation retained one complete choice set, with one success and one unique constraint rejection. All ten status reads matched the current stored receipts.
+- Replayed all ten saved submissions. All ten repeats were rejected. The ten stored IDs still matched the earlier status responses.
+- Duplicate writes surfaced as 503 through the adapter. A second tab must use Check submission status. Clarify that only the first accepted choices count. Do not automatically resubmit.
+- Restored the original gateway source at version 7, verified Draft unavailable, removed the temporary function and schema, and confirmed zero contest invitations and preferences.

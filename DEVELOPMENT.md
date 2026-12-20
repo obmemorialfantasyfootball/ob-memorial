@@ -497,3 +497,11 @@ From dev with ESBUILD and CHROMIUM set, run python ob-family/build.py in the for
     python ob-family/browser.py /tmp/family
 
 The browser test runs the SQL against local fixture data at 360 and 1366 px. Owner setup, four private submissions, release and reopening passed. Database tests include expired forms, replaced links, invalid rankings, different slot priorities, duplicate protection, private release, scoring and correction. Live database compatibility and the real deployment remain pending.
+
+### December 20 • Family database deployed closed
+
+Migration 20261220055242_isolated_family_draft_closed installed in the dedicated OB project. This supersedes the staged database note above. Family page and administrator builds remain staged. Both family tables have row-level security and no direct participant access. Owner actions to open, issue a link, close or publish require a separately authorized per-season release. Form execution is also revoked from participant roles. The owner cannot switch release on through the portal. No live family contest exists.
+
+The complete ob-family/rollback.sql transaction used a synthetic season and 90 candidates. It confirmed the default lock, four unique receipts, repeat protection, 36 unique picks, private review and 12.35 points for a simulated player. No participant permissions were granted. The rehearsal rolled back. A separate isolated copy processed eight requests and saved four rows with four matching receipt pairs. Pair timings did not overlap. Temporary schema removal confirmed. A local Unix socket was unavailable for the concurrent runner, so overlapping PostgreSQL writes remain unverified. On a socket-enabled machine with pg, initdb and pg_ctl available, node ob-family/concurrent.mjs checks that all eight wait before releasing locks. It only uses a disposable local database.
+
+The local database and browser tests passed again at 360 and 1366 px. Anonymous form calls and non-owner administration were denied in the deployed database. Final checks showed zero family contests and entries, official season draft, no invitations or preferences, Gmail disabled and draft gateway 503. Real playoff scoring coverage, private UI release, order and tiebreaks remain separate decisions.

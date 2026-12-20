@@ -3,6 +3,7 @@ create table ob_private.family_contest(
  season uuid primary key references public.seasons(id),
  deadline timestamptz not null, pool jsonb not null,
  state text not null default 'draft' check(state in ('draft','open','closed','published')),
+ released boolean not null default false,
  picks jsonb
 );
 create table ob_private.family_entry(
@@ -13,7 +14,7 @@ create table ob_private.family_entry(
 );
 alter table ob_private.family_contest enable row level security;
 alter table ob_private.family_entry enable row level security;
-revoke all on ob_private.family_contest,ob_private.family_entry from public,anon,authenticated;
+revoke all on ob_private.family_contest,ob_private.family_entry from public,anon,authenticated,service_role;
 
 create function ob_private.family_board(s uuid) returns jsonb
 language sql stable set search_path='' as $$
@@ -32,7 +33,7 @@ language sql stable set search_path='' as $$
  select label,slot,sum(pts) points,jsonb_agg(pick||jsonb_build_object('points',pts) order by n) roster from totals group by label,slot
  ) select jsonb_agg(to_jsonb(t) order by points desc,slot) from teams t
 $$;
-revoke all on function ob_private.family_board(uuid) from public,anon,authenticated;
+revoke all on function ob_private.family_board(uuid) from public,anon,authenticated,service_role;
 
 create function public.ob_family_owner(s uuid,op text default 'review',args jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path='' as $$
@@ -40,6 +41,7 @@ declare c ob_private.family_contest%rowtype; e ob_private.family_entry%rowtype; 
 begin
  if ob_private.is_active_owner() is not true then raise exception 'Owner only'; end if;
  select * into c from ob_private.family_contest where season=s for update;
+ if op in ('open','link','close','publish') and c.released is not true then raise exception 'Family release disabled'; end if;
  if op='setup' then
   if c.season is not null and c.state<>'draft' then raise exception 'Locked'; end if;
   if not exists(select from ob_private.postseason_pool_locks where season_id=s) then raise exception 'Lock pool first'; end if;
@@ -79,7 +81,7 @@ begin
  'people',(select jsonb_agg(jsonb_build_object('label',label,'slot',slot,'issued',fingerprint is not null,'saved',receipt is not null) order by slot) from ob_private.family_entry where season=s))
  from ob_private.family_contest f where f.season=s);
 end $$;
-revoke all on function public.ob_family_owner(uuid,text,jsonb) from public,anon,authenticated;
+revoke all on function public.ob_family_owner(uuid,text,jsonb) from public,anon,authenticated,service_role;
 grant execute on function public.ob_family_owner(uuid,text,jsonb) to authenticated;
 
 create function public.ob_family_form(s uuid,secret text,entry jsonb default null)
@@ -89,6 +91,7 @@ begin
  if secret is null or secret !~ '^[a-f0-9]{64}$' then return null; end if;
  if not exists(select from ob_private.family_entry where season=s and fingerprint=sha256(convert_to(secret,'UTF8'))) then return null; end if;
  select * into c from ob_private.family_contest where season=s for share;
+ if c.released is not true then return null; end if;
  select * into e from ob_private.family_entry where season=s and fingerprint=sha256(convert_to(secret,'UTF8')) for update;
  if not found or c.state='draft' then return null; end if;
  if e.receipt is not null then return jsonb_build_object('status','submitted','receipt',e.receipt,'label',e.label,'board',case when c.state='published' then ob_private.family_board(s) end); end if;
@@ -106,5 +109,5 @@ begin
  update ob_private.family_entry set receipt=gen_random_uuid(),ranking=entry where season=s and slot=e.slot returning receipt into e.receipt;
  return jsonb_build_object('status','submitted','receipt',e.receipt,'label',e.label);
 end $$;
-revoke all on function public.ob_family_form(uuid,text,jsonb) from public,anon,authenticated;
-grant execute on function public.ob_family_form(uuid,text,jsonb) to anon;
+revoke all on function public.ob_family_form(uuid,text,jsonb) from public,anon,authenticated,service_role;
+-- Intake remains revoked until separate release authorization.

@@ -11,11 +11,12 @@ base='http://127.0.0.1:%d/'%server.server_port
 with sync_playwright() as driver:
  browser=driver.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--no-sandbox'])
  for width in [360,1366]:
-  page=browser.new_page(viewport={'width':width,'height':850})
+  page=browser.new_page(timezone_id='America/Los_Angeles',viewport={'width':width,'height':850})
   page.set_default_timeout(3500)
   decisions=[False,True]
   page.on('dialog',lambda d:d.dismiss() if decisions and not decisions.pop(0) else d.accept())
   approvals=[]
+  plan=dict(season='draft',revision=0,teams=0,positions={k:dict(needed=v,added=0,verified=0) for k,v in zip(['QB','RB','WR','TE','K','DST'],[10,20,30,10,10,10])})
   pair=dict(source='O West',target='Other West',extra=10,existing=17,total=27)
   contacts=dict(through_week=2,people=[dict(name='Sample',contact='s***@example.invalid',last_week=2,state='Matched')],suggestions=[pair])
   person=dict(id='abc12345',name='Private name',alias=None)
@@ -26,6 +27,12 @@ with sync_playwright() as driver:
    key=req.url.split('?')[0].split('/')[-1]
    data={'token':dict(access_token='synthetic',expires_in=3600),'get_admin_access':dict(authorized=True,role='owner'),
     'seasons':[dict(id='s',year=2025,name='Test season',status='active')],'owner_board_roster':[person]}.get(key,[])
+   if key=='owner_ranking_plan':data=plan
+   if key=='owner_update_ranking_plan':
+    args=req.post_data_json
+    assert args==dict(p_season='s',p_revision=plan['revision'],p_schedule=bool(plan['revision']),p_opens='2097-01-03T17:00:00.000Z',p_deadline='2097-01-04T22:00:00.000Z')
+    plan.update(revision=1,opens_at=args['p_opens'],deadline_at=args['p_deadline'],scheduled=args['p_schedule'])
+    data=plan
    if key=='admin_get_locked_postseason_qualification':
     route.fulfill(body='null',content_type='application/json',headers={'access-control-allow-origin':'*'})
     return
@@ -103,4 +110,26 @@ with sync_playwright() as driver:
   page.get_by_text('Provisional totals through Week 14',exact=False).wait_for()
   assert page.locator('.qualification tr').count()==11 and page.locator('.qualification th').count()==4
   assert not errors and page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  setup=page.get_by_text('Review draft setup and dates',exact=True)
+  setup.click()
+  page.get_by_label('Rankings open (Eastern)').fill('2097-01-03T12:00')
+  page.get_by_label('Rankings due (Eastern)').fill('2097-01-04T17:00')
+  page.get_by_text('Save private dates',exact=True).click()
+  page.get_by_text('Private plan saved.',exact=False).wait_for()
+  setup.click()
+  page.get_by_text('Private plan ·',exact=False).wait_for()
+  assert page.get_by_label('Rankings open (Eastern)').input_value()=='2097-01-03T12:00'
+  assert page.get_by_text('Schedule preference window',exact=True).is_disabled()
+  assert not errors and page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  plan.update(season='active',pool_locked=True,qualified=True,initialized=True,teams=14)
+  setup.click()
+  page.get_by_text('Check the saved times',exact=False).wait_for()
+  schedule=page.get_by_text('Schedule preference window',exact=True)
+  decisions.extend([False,True])
+  schedule.click()
+  assert not plan['scheduled']
+  schedule.click()
+  page.get_by_text('Ranking window scheduled.',exact=False).wait_for()
+  assert plan['scheduled'] and schedule.count()==0 and not errors
+  print(width,'Eastern private plan, cancel and schedule passed')
   public.close();page.close()

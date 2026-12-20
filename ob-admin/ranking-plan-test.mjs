@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {rankingTimes,rankingStep} from './ranking-plan.mjs';
+assert.equal(rankingTimes('2027-01-01T12:00','2027-01-01T14:00',0).p_opens,'2027-01-01T17:00:00.000Z');
+assert.equal(rankingTimes('2027-07-01T12:00','2027-07-01T14:00',0).p_opens,'2027-07-01T16:00:00.000Z');
+for(const t of ['2027-03-14T02:30','2027-11-07T01:30','bad','2028-01-01T01:00'])assert.throws(()=>rankingTimes(t,'2027-12-01T12:00',0));
+const p={season:'active',qualified:true,initialized:true,teams:14,pool_locked:true,revision:1};
+assert.match(rankingStep(p),/schedule rankings/);
+assert.match(rankingStep({...p,pool_locked:false}),/roster evidence/);
+assert.match(rankingStep({...p,season:'draft'}),/Activate/);
+assert.match(rankingStep({...p,scheduled:true,closed:true}),/closed/);

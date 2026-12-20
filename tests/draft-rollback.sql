@@ -45,7 +45,18 @@ begin
   end loop;
  end loop;
  perform public.admin_lock_postseason_pool(s,'Reviewed eligibility');
- insert into ob_private.postseason_preference_windows(season_id,opens_at,deadline_at,approved_by) values(s,now()-interval '2 hours',now()+interval '1 hour',owner_id);
+ perform public.owner_update_ranking_plan(s,0,now()+interval '1 hour',now()+interval '2 hours',false);
+ begin
+  perform public.owner_update_ranking_plan(s,1,now()+interval '1 hour',now()+interval '3 hours',true);
+  raise exception 'Changed deadline accepted';
+ exception when others then if sqlerrm<>'Saved dates and locked pool required' then raise;end if;end;
+ if public.owner_update_ranking_plan(s,1,now()+interval '1 hour',now()+interval '2 hours',true)->>'scheduled' is distinct from 'true' then raise exception 'Missing schedule';end if;
+ begin
+  perform public.owner_update_ranking_plan(s,1,now()+interval '1 hour',now()+interval '2 hours',true);
+  raise exception 'Repeat schedule accepted';
+ exception when others then if sqlerrm<>'Unavailable or scheduled' then raise;end if;end;
+ -- Advance the synthetic fixture into its open window for submission tests.
+ update ob_private.postseason_preference_windows set opens_at=now()-interval '2 hours',deadline_at=now()+interval '1 hour' where season_id=s;
  perform public.admin_approve_postseason_draft_order(s,entrants,'snake','Synthetic snake order');
  for i in 1..10 loop
   perform public.admin_issue_postseason_invitation(s,entrants[i],lpad(i::text,64,'0'),now()+interval '30 minutes');

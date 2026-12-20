@@ -1,3 +1,4 @@
+import {renderRankingPlan} from './ranking-plan.mjs';
 import {renderRosters} from './draft-review.mjs';
 import {qualificationState,qualificationTable} from './qualification.mjs';
 import {renderAutoReview} from './postseason-auto-review.mjs';
@@ -14,6 +15,7 @@ export async function renderPostseason({panel,seasons,games,teams,access,rpc,aut
  const make=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
  const select=(label,items)=>{const l=make('label',label),s=make('select');for(const [v,t] of [['','Choose…'],...items]){const o=make('option',t);o.value=v;s.append(o)}l.append(s);panel.append(l);return s};
  const season=select('Season',seasons.map(s=>[s.id,`${s.year} — ${s.name}`]));const game=select('Playoff game (must be approved in backend)',[]);const codes=new Map(teams.map(t=>[t.id,t.abbreviation]));
+ if(access.role==='owner')renderRankingPlan({panel,season,rpc,authorize,current,invalidate});
  const out=make('div');out.className='operation-result';out.setAttribute('role','status');const reason=make('input');reason.placeholder='Required approval reason';reason.maxLength=1000;reason.setAttribute('aria-label','Approval reason');let snap=null,seq=0,busy=false;const buttons=[];
  function invalidate(){seq++;snap=null;out.replaceChildren();approve.disabled=true;}
  season.onchange=()=>{invalidate();game.replaceChildren();for(const [v,t] of [['','Choose…'],...games.filter(g=>g.season_id===season.value).map(g=>[g.id,`${codes.get(g.away_team_id)} at ${codes.get(g.home_team_id)} — ${g.kickoff_at}`])]){const o=make('option',t);o.value=v;game.append(o)}};game.onchange=invalidate;

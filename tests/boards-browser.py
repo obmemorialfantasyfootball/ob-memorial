@@ -29,6 +29,7 @@ with sync_playwright() as driver:
    if key=='regular_boards':
     year=req.post_data_json['p_year'] or 2025
     rows=[dict(alias=person['alias'],place=1,picks=20,bonus=5,points=25,weeks=1,week_number=n) for n in (None,1)] if person['alias'] else []
+    if rows:rows.extend([dict(rows[1],alias='South'),dict(rows[1],alias='West',place=3,points=20,bonus=0)])
     data=dict(year=year,years=[2025,2024] if rows else [],rows=rows)
    route.fulfill(json=data,headers={'access-control-allow-origin':'*','content-range':'0-0/0'})
   page.route('https://**/*',mock)
@@ -51,7 +52,10 @@ with sync_playwright() as driver:
   assert 'Private name' not in public.inner_text('body')
   assert public.evaluate('document.documentElement.scrollWidth<=innerWidth')
   public.select_option('#period','1')
-  assert public.locator('tbody tr').all_text_contents()==['1'+'North'*8+'20525']
+  assert public.locator('tbody tr').all_text_contents()==['1'+'North'*8+'20525','1South20525','3West20020']
+  assert public.locator('tbody tr.leader').count()==2
+  assert '2 players share first place' in public.inner_text('#message')
+  assert public.evaluate('document.documentElement.scrollWidth<=innerWidth')
   public.select_option('#year','2024')
   public.wait_for_selector('table[aria-label="2024 Season standings"]')
   page.get_by_text('Hide from public standings',exact=True).click()

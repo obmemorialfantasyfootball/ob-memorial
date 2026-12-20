@@ -199,9 +199,15 @@ The weekly continuity rollback on OB used three practice entries and a second pu
 
 1. In Weekly contests choose the scored week. Check private results and the separate public preview. Ranks on public boards count visible aliases only. Check the visible count before approving.
 2. Use Seasons → Public standings visibility to manage approved display names. Each change also affects previously published boards for the season. Everyone starts hidden. Return to Weekly contests after a change.
-3. The owner enters an approval note and confirms finishing positions. Results remain private. For errors use Reopen unpublished scoring and repeat game verification. Tied weekly totals are blocked until the organizer confirms a rule.
+3. The owner enters an approval note and confirms finishing positions. Results remain private. For errors use Reopen unpublished scoring and repeat game verification. Equal totals share the same weekly finishing position. Approve all positions together.
 4. Check the refreshed public preview again. An authorized administrator enters a separate note and confirms Publish reviewed results. Publication locks the week. Confirm the public weekly and season standings under View public standings. If publication is unconfirmed, reload Weekly contests before retrying.
 
 The server checks the full reviewed snapshot, including aliases and projected totals, before each operation. It compares published weekly and season rows to the preview within the same transaction. The existing database approval and publication functions still enforce role, status and audit requirements. The preview portal uses the new wrapper for both steps.
 
-OB rollback verified tied-week blocking, skipped approval, stale visibility rejection and exact agreement with published standings. Anonymous access to both new functions was denied. Browser tests with mocked writes exercised cancellation and both confirmations at 390 and 1366 pixels, plus visibility and history at 360 and 1366. No contest results retained.
+Before the shared-place update, OB rollback verified tied-week blocking, skipped approval, stale visibility rejection and exact agreement with published standings. Anonymous access to both new functions was denied. Browser tests with mocked writes exercised cancellation and both confirmations at 390 and 1366 pixels, plus visibility and history at 360 and 1366. No contest results retained.
+
+## Shared weekly places • preview a1e4652
+
+For regular weekly results an equal total earns the same place. Two leaders share first and the next player is third. There is no secondary sorting criterion for awards. Owner approval and separate publication remain required. Use admin_confirm_week_release for both actions. The older untied-only RPC remains for legacy callers. Public ranks use visible aliases only. Every public leader receives the same highlight. No prize distribution or postseason qualification changes.
+
+OB transactional tests covered ordinary results, 1/1/3 including public aliases, 1/1/1 and 1/2/2. All fixtures rolled back. Admin and public browser mocks tested shared leaders at phone and desktop widths.

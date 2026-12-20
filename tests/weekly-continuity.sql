@@ -203,11 +203,20 @@ set local role authenticated;
 do $$
 declare w uuid:=current_setting('ob_test.week')::uuid; snap jsonb:=public.admin_week_release_preview(w);
 begin
- if snap->>'stage' is distinct from 'tied' then raise exception 'Tie not flagged';end if;
- begin
-  perform public.admin_confirm_week_release(w,'tied',snap,'Test tie');
-  raise exception 'Tie allowed';
- exception when others then if sqlerrm<>'Positions require review' then raise;end if;end;
+ if snap->>'stage' is distinct from 'approve' then raise exception 'Tie approval unavailable';end if;
+ perform public.admin_confirm_week_release(w,'approve',snap,'All three tied');
+ if (select count(*) from public.entry_results where week_id=w and finishing_position=1)<>3 then raise exception 'Bad three-way tie';end if;
+ perform public.admin_confirm_week_release(w,'publish',public.admin_week_release_preview(w),'Three-way tie');
+end $$;
+rollback to tie_case;
+update public.entry_results set pick_points=15,bonus_points=0 where week_id=current_setting('ob_test.week')::uuid and total_points<25;
+set local role authenticated;
+do $$
+declare w uuid:=current_setting('ob_test.week')::uuid;
+begin
+ perform public.admin_confirm_week_release(w,'approve',public.admin_week_release_preview(w),'Shared second');
+ perform public.admin_confirm_week_release(w,'publish',public.admin_week_release_preview(w),'Shared second');
+ if (select array_agg(finishing_position::int order by finishing_position) from public.entry_results where week_id=w) is distinct from array[1,2,2] then raise exception 'Wrong shared second';end if;
 end $$;
 rollback to tie_case;
 set local role authenticated;

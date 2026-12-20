@@ -71,6 +71,8 @@ with sync_playwright() as tool:
      data['weekly']=[dict(entry_id=str(i),participant_name='Fixture '+str(i),provisional_rank=i+1,total_points=v,bonus_points=5 if i==0 else 0,pick_points=v-(5 if i==0 else 0)) for i,v in enumerate([25,20,16])]
      data['season']=[dict(participant_name=n,provisional_rank=k,tied=k==1,weeks_played=w,published_points=b,week_points=v,total_points=b+(v or 0)) for n,k,w,b,v in [('Absent',1,1,25,None),('Fixture 0',1,1,0,25),('Fixture 1',3,1,0,20),('Fixture 2',4,1,0,16)]]
     if key=='admin_week_release_preview':
+     data['weekly'][0]['tied']=True
+     data['weekly'][1].update(tied=True,provisional_rank=1,pick_points=25,total_points=25)
      data=dict(year=2026,number=15,week=g,stage='publish' if 'admin_confirm_week_release' in calls else 'approve',projection=data,
       board=[dict(week_number=n,alias=a,weeks=1,place=i+1,picks=v,bonus=0,points=v) for n in (None,15) for i,(a,v) in enumerate([('North',20),('South',16)])])
    if key=='admin_confirm_week_release':
@@ -229,6 +231,7 @@ with sync_playwright() as tool:
    weekly.locator('select option').filter(has_text='scored').wait_for(state='attached')
    weekly.get_by_text('Provisional standings',exact=False).wait_for()
    assert 'admin_publish_week_results' not in calls
+   weekly.get_by_text('Shared first place · Fixture 0, Fixture 1',exact=True).wait_for()
    public=weekly.locator('.release-preview')
    assert '2 of 3 entries visible' in public.inner_text() and 'North' in public.inner_text() and 'Fixture' not in public.inner_text()
    for i,title in enumerate(['Approve finishing positions','Publish reviewed results']):

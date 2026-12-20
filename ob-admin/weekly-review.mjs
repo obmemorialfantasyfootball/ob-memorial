@@ -56,7 +56,9 @@ export function weeklyReview({panel,rows,rpc,request,current,authorize,refresh,o
    out.append(el('h4','Projected standings'));
    table(out,['Rank','Participant','Picks','Bonus','Total'],scores.map(r=>
     [rank(r),r.participant_name,r.pick_points,r.bonus_points,r.total_points]));
-   if(scores.some(r=>r.tied))out.append(el('p','Resolve tied scores before approving positions.'));
+   const leaders=scores.filter(r=>r.provisional_rank===1);
+   if(leaders.length>1)out.append(el('p','Shared first place · '+leaders.map(r=>r.participant_name).join(', ')));
+   if(scores.some(r=>r.tied))out.append(el('p','Equal weekly totals share a place. No tiebreaker is applied.'));
    out.append(el('h4','Projected season standings'),el('p','Published weeks plus '+w.name+'. A dash means no entry this week.'));
    table(out,['Rank','Participant','Weeks','Published points','This week','Total'],review.season.map(r=>
     [rank(r),r.participant_name,r.weeks_played,r.published_points,r.week_points??'—',r.total_points]));
@@ -71,7 +73,6 @@ export function weeklyReview({panel,rows,rpc,request,current,authorize,refresh,o
      else publicBox.append(el('p','No public names listed.'));
     }
     const approve=release.stage==='approve';
-    if(release.stage==='tied'){publicBox.append(el('p','Publication blocked. Weekly tie rules are unconfirmed.'));return}
     if(!approve&&release.stage!=='publish'){publicBox.append(el('p','Check finishing positions before publication.'));return}
     if(approve&&!owner){publicBox.append(el('p','Waiting for owner approval.'));return}
     const reason=el('input'),go=el('button',approve?'Approve finishing positions':'Publish reviewed results');

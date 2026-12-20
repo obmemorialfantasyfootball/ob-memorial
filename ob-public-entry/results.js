@@ -9,8 +9,11 @@ function show(){
  for(const label of Object.values(columns)){
   const th=document.createElement('th');th.scope='col';th.textContent=label;head.append(th);
  }
- for(const row of rows.filter(r=>weekly?r.week_number===Number(period.value):r.week_number===null)){
+ const shown=rows.filter(r=>weekly?r.week_number===Number(period.value):r.week_number===null);
+ const leaders=shown.filter(r=>r.place===1).length;
+ for(const row of shown){
   const tr=body.insertRow();
+  if(row.place===1)tr.className='leader';
   for(const key of Object.keys(columns)){
    const cell=document.createElement(key==='alias'?'th':'td');
    if(key==='alias')cell.scope='row';
@@ -18,7 +21,7 @@ function show(){
   }
  }
  board.replaceChildren(t);
- $('message').textContent='Ranks reflect publicly listed players only. Points include published weeks only.';
+ $('message').textContent=(leaders>1?leaders+' players share first place. ':'')+'Ranks reflect publicly listed players only. Points include published weeks only.';
 }
 async function load(p_year=null){
  year.disabled=period.disabled=true;board.replaceChildren();period.replaceChildren();rows=[];

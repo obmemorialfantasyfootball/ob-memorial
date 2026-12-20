@@ -1,6 +1,6 @@
 -- Run through a privileged development SQL connection only. Always roll back.
 begin;
--- Set to yes for a first-place tie and approval rejection.
+-- Set to yes for a first-place tie and shared positions.
 select set_config('ob_test.tie','no',true);
 select set_config('request.jwt.claim.sub',(select user_id::text from public.admin_users where role='owner' and active order by created_at limit 1),true) is not null;
 set local role authenticated;
@@ -93,10 +93,13 @@ begin
  rankings:=public.admin_preview_week_rankings(w);
  if current_setting('ob_test.tie')='yes' then
    if rankings->0->>'tied' is distinct from 'true' or rankings->1->>'provisional_rank' is distinct from '1' or rankings->2->>'provisional_rank' is distinct from '3' then raise exception 'Unexpected tie ranks'; end if;
-   begin
-     perform public.admin_approve_untied_week_positions(w,'Must reject tie');
-     raise exception 'Tie approved';
-   exception when others then if sqlerrm<>'Tied scores require confirmed ranking rules' then raise; end if; end;
+   perform public.owner_set_board_alias(s,(public.owner_board_roster(s)->0->>'id')::uuid,'North');
+   perform public.owner_set_board_alias(s,(public.owner_board_roster(s)->1->>'id')::uuid,'East');
+   perform public.owner_set_board_alias(s,(public.owner_board_roster(s)->2->>'id')::uuid,'West');
+   perform public.admin_confirm_week_release(w,'approve',public.admin_week_release_preview(w),'Approve shared places');
+   perform public.admin_confirm_week_release(w,'publish',public.admin_week_release_preview(w),'Share first place');
+   if (select array_agg(finishing_position::int order by finishing_position) from public.entry_results where week_id=w) is distinct from array[1,1,3] then raise exception 'Wrong official tie ranks';end if;
+   if (select array_agg((r->>'place')::int order by (r->>'place')::int) from jsonb_array_elements(public.regular_boards(2025)->'rows') r where r->>'week_number' is not null) is distinct from array[1,1,3] then raise exception 'Wrong public tie ranks';end if;
    return;
  end if;
  if jsonb_array_length(rankings)<>3 or (select array_agg((v->>'total_points')::numeric order by (v->>'provisional_rank')::int) from jsonb_array_elements(rankings) v)<>array[25,20,16]::numeric[] then raise exception 'Incorrect ranks %',rankings;end if;
@@ -113,5 +116,5 @@ begin
    raise exception 'Published week reopened';
  exception when others then if sqlerrm<>'Unpublished scored week required' then raise; end if;end;
 end $$;
-select case when current_setting('ob_test.tie')='yes' then 'Tie ranks 1/1/3 and rejection passed' else 'Two games, 3 entries, 25/20/16, reopening, publishing and lock passed' end as result;
+select case when current_setting('ob_test.tie')='yes' then 'Tie ranks 1/1/3 approved and published' else 'Two games, 3 entries, 25/20/16, reopening, publishing and lock passed' end as result;
 rollback;

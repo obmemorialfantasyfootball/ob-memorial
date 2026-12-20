@@ -10,6 +10,7 @@ with tempfile.TemporaryDirectory() as tmp:
  subprocess.run(['node','tests/edge.mjs'],check=True,env=dict(os.environ,SAMPLE=path))
  v=json.load(open(path))
 v['requirements']['roster'][0]['name']='Test player'
+draft_data=json.load(open(os.environ['DRAFT_DATA'])) if os.getenv('DRAFT_DATA') else None
 s,g=v['season'],v['requirements']['game_id']
 with sync_playwright() as tool:
  b=tool.chromium.launch(executable_path=os.environ.get('CHROMIUM'),args=['--no-sandbox'])
@@ -91,6 +92,13 @@ with sync_playwright() as tool:
     if key=='admin_lock_postseason_qualification':assert req.post_data_json==dict(p_season=s,p_expected=data,p_reason='Practice review')
     if data is None:
      route.fulfill(body='null',content_type='application/json',headers={'access-control-allow-origin':'*'});return
+   if draft_data:
+    if key=='admin_postseason_submission_status':data=draft_data['entrants']
+    if key=='admin_list_postseason_candidates':data=draft_data['pool']
+    if key=='admin_simulate_postseason_draft':data=draft_data['draft']
+    if key=='admin_approve_postseason_draft':assert req.post_data_json['p_expected']==draft_data['draft']
+    if key=='admin_approve_postseason_draft_order':
+     assert req.post_data_json['p_order']==[r['participant_id'] for r in draft_data['entrants']]
    if key=='admin_finalize_reviewed_week':
     assert req.post_data_json['p_review']['weekly'][0]['total_points']==25
    if key=='nfl_games' and 'id=in.' in req.url:
@@ -296,6 +304,33 @@ with sync_playwright() as tool:
    assert rules.input_value()=='' and not p.locator('.qualification').count()
    p.locator('#content select').nth(0).select_option(s)
    p.locator('#content select').nth(1).select_option(g)
+   if draft_data:
+    p.get_by_text('Load qualified participants',exact=True).click()
+    positions=p.locator('select[aria-label^="Draft position"]')
+    positions.first.wait_for()
+    for i,r in enumerate(draft_data['entrants']):
+     if i:assert positions.nth(i).locator('option:disabled').count()==i
+     positions.nth(i).select_option(r['participant_id'])
+    p.get_by_text('10 of 10 positions filled',exact=False).wait_for()
+    order=p.locator('form').filter(has=p.get_by_role('heading',name='Approve draft order'))
+    order.locator('select[name=mode]').select_option('snake')
+    order.locator('input[name=reason]').fill('Practice')
+    p.once('dialog',lambda d:d.accept())
+    with p.expect_response('**/rpc/admin_approve_postseason_draft_order'):order.locator('button').last.click()
+    p.get_by_text('Simulate draft for approval',exact=True).click()
+    box=p.locator('.draft-review')
+    box.wait_for()
+    assert box.locator('details').count()==10 and box.locator('td').count()==360
+    assert 'Snake draft' in box.inner_text() and 'Sample QB' in box.inner_text()
+    p.get_by_label('Approval reason',exact=True).first.fill('Reviewed practice')
+    approve=p.get_by_text('Approve 90 reviewed picks',exact=True)
+    p.once('dialog',lambda d:d.dismiss())
+    approve.click()
+    assert 'admin_approve_postseason_draft' not in calls
+    p.once('dialog',lambda d:d.accept())
+    with p.expect_response('**/rpc/admin_approve_postseason_draft'):approve.click()
+    assert 'admin_publish_postseason_rosters' not in calls
+    print(width,'draft order, named rosters and exact approval passed')
    print(width,'qualification, cutoff tie, lock and rule selection passed')
    p.get_by_text('Retrieve NFL statistics for review',exact=True).click()
    p.get_by_text('BUF 0 at KC 7',exact=True).wait_for()

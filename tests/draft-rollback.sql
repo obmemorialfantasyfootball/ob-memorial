@@ -2,7 +2,7 @@
 begin;
 select set_config('request.jwt.claim.sub',(select user_id::text from public.admin_users where role='owner' and active order by created_at limit 1),true) is not null;
 do $$
-declare s uuid; c uuid; r uuid; owner_id uuid:=auth.uid(); pid uuid; entrants uuid[]:='{}'; team uuid; player uuid; pos text; teams uuid[]; n int;
+declare s uuid; c uuid; r uuid; owner_id uuid:=auth.uid(); pid uuid; entrants uuid[]:='{}'; team uuid; player uuid; pos text; teams uuid[]; n int; evidence uuid; ath record;
 begin
  insert into public.seasons(year,name,status) values (2025,'Draft simulation','draft') returning id into s;
  c:=public.admin_create_contest(s,'regular','Synthetic rules');
@@ -32,9 +32,21 @@ begin
    insert into ob_private.postseason_pool(season_id,player_id,team_id,position) values(s,player,team,pos);
   end loop;
  end loop;
- insert into ob_private.postseason_pool_locks(season_id,approved_by,reason) values(s,owner_id,'Synthetic eligibility');
+ begin
+  perform public.admin_lock_postseason_pool(s,'Before evidence');
+  raise exception 'Unverified pool accepted';
+ exception when others then if sqlerrm<>'Unverified pool candidate' then raise;end if;end;
+ for i in 1..7 loop
+  insert into public.nfl_games(season_id,external_source,external_game_id,home_team_id,away_team_id,kickoff_at)
+  values(s,'fixture',s::text||'-evidence-'||i,teams[2*i-1],teams[2*i],'2025-12-28 18:00Z') returning id into evidence;
+  for ath in select id,player_id,team_id from ob_private.postseason_pool where season_id=s and player_id is not null and team_id in (teams[2*i-1],teams[2*i]) loop
+   insert into public.nfl_game_rosters(game_id,player_id,team_id) values(evidence,ath.player_id,ath.team_id);
+   perform public.admin_verify_postseason_candidate(s,ath.id,evidence);
+  end loop;
+ end loop;
+ perform public.admin_lock_postseason_pool(s,'Reviewed eligibility');
  insert into ob_private.postseason_preference_windows(season_id,opens_at,deadline_at,approved_by) values(s,now()-interval '2 hours',now()+interval '1 hour',owner_id);
- insert into ob_private.postseason_draft_policies(season_id,participant_order,round_order,approved_by,reason) values(s,entrants,'snake',owner_id,'Synthetic snake order');
+ perform public.admin_approve_postseason_draft_order(s,entrants,'snake','Synthetic snake order');
  for i in 1..10 loop
   insert into ob_private.postseason_invitations(season_id,participant_id,token_hash,expires_at)
    values(s,entrants[i],decode(lpad(i::text,64,'0'),'hex'),now()+interval '30 minutes');
@@ -62,6 +74,10 @@ begin
  j:=public.admin_simulate_postseason_draft(s);
  if j->>'assigned_count' is distinct from '90' or (select count(distinct x->>'candidate_id') from jsonb_array_elements(j->'picks') x)<>90 then raise exception 'Draft incomplete';end if;
  if j->'picks'->0->>'participant_id' is distinct from j->'picks'->19->>'participant_id' then raise exception 'Wrong snake order';end if;
+ begin
+  perform public.admin_approve_postseason_draft(s,j-'picks','Changed allocation');
+  raise exception 'Changed allocation accepted';
+ exception when others then if sqlerrm<>'Simulation changed; review again' then raise;end if;end;
  perform public.admin_approve_postseason_draft(s,j,'Reviewed synthetic allocation');
  perform public.admin_materialize_postseason_rosters(s);
  perform public.admin_publish_postseason_rosters(s);
@@ -97,7 +113,7 @@ set local role authenticated;
 do $$
 declare s uuid:=current_setting('ob_test.season')::uuid; match record; yards jsonb; events jsonb; j jsonb; n integer:=0;
 begin
- for match in select id,home_team_id from public.nfl_games where season_id=s order by kickoff_at loop
+ for match in select id,home_team_id from public.nfl_games where season_id=s and external_game_id not like '%-evidence-%' order by kickoff_at loop
   n:=n+1;
   select jsonb_agg(jsonb_build_object('player_id',player_id,'passing',25,'rushing',10,'receiving',10)) into yards from public.nfl_game_rosters where game_id=match.id;
   select jsonb_agg(jsonb_build_object('external_id',e,'event_type',e,'team_id',match.home_team_id)) into events from unnest(array['safety','shutout']) e;

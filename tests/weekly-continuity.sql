@@ -195,7 +195,33 @@ begin
  perform public.admin_verify_game_scoring(w,other,'Day game reviewed again');
  perform public.admin_verify_game_scoring(w,game,'Reviewed again');
  perform public.admin_finalize_week_scores(w);
- perform public.admin_approve_untied_week_positions(w,'Three entries');
+end $$;
+reset role;
+savepoint tie_case;
+update public.entry_results set pick_points=15,bonus_points=0 where week_id=current_setting('ob_test.week')::uuid;
+set local role authenticated;
+do $$
+declare w uuid:=current_setting('ob_test.week')::uuid; snap jsonb:=public.admin_week_release_preview(w);
+begin
+ if snap->>'stage' is distinct from 'tied' then raise exception 'Tie not flagged';end if;
+ begin
+  perform public.admin_confirm_week_release(w,'tied',snap,'Test tie');
+  raise exception 'Tie allowed';
+ exception when others then if sqlerrm<>'Positions require review' then raise;end if;end;
+end $$;
+rollback to tie_case;
+set local role authenticated;
+do $$
+declare w uuid:=current_setting('ob_test.week')::uuid; s uuid:=current_setting('ob_test.past')::uuid; rankings jsonb; points numeric;
+begin
+ rankings:=public.admin_week_release_preview(w);
+ if rankings->>'stage'<>'approve' or rankings->'board'<>'[]'::jsonb then raise exception 'Approval stage';end if;
+ begin
+  perform public.admin_confirm_week_release(w,'publish',rankings,'Skip approval');
+  raise exception 'Skipped approval';
+ exception when others then if sqlerrm<>'Refresh release preview' then raise;end if;end;
+ perform public.admin_confirm_week_release(w,'approve',rankings,'Three entries');
+ rankings:=public.admin_week_release_preview(w);
  if jsonb_array_length(public.owner_board_roster(s)) is distinct from 3 then raise exception 'Roster';end if;
  perform public.owner_set_board_alias(s,(public.owner_board_roster(s)->0->>'id')::uuid,'North');
  perform public.owner_set_board_alias(s,(public.owner_board_roster(s)->2->>'id')::uuid,'South');
@@ -209,7 +235,13 @@ begin
  exception when check_violation then null;end;
  if public.regular_boards(2025)->'rows' is distinct from '[]'::jsonb then raise exception 'Unpublished data exposed';end if;
  perform set_config('ob_test.board',s::text,true);
- perform public.admin_publish_week_results(w,'Synthetic publication inside rollback');
+ begin
+  perform public.admin_confirm_week_release(w,'publish',rankings,'Changed alias');
+  raise exception 'Stale alias accepted';
+ exception when others then if sqlerrm<>'Refresh release preview' then raise;end if;end;
+ rankings:=public.admin_week_release_preview(w);
+ if jsonb_array_length(rankings->'board')<>4 or rankings->>'stage'<>'publish' then raise exception 'Board mismatch';end if;
+ perform public.admin_confirm_week_release(w,'publish',rankings,'Synthetic publication inside rollback');
  points:=(public.admin_preview_season_standings(s)->0->>'total_points')::numeric;
  if (select array_agg((v->>'total_points')::numeric order by (v->>'total_points')::numeric desc) from jsonb_array_elements(public.admin_preview_season_standings(s)) v) is distinct from array[25,20,16]::numeric[] then raise exception 'Season totals mismatch';end if;
  if points is distinct from 25 then raise exception 'Expected 25 points, got %',points;end if;

@@ -62,14 +62,21 @@ with sync_playwright() as tool:
     assert not any(k in req.headers for k in ('authorization','apikey','referer'))
     with open(os.path.join(os.environ['GAME_FILES'],'phi' if key=='summary' else 'plays')) as f:data=json.load(f)
    if key=='weeks' and 'WEEK_TEST' in calls:
-    data=[dict(id=g,name='Test week',status='closed' if 'admin_finalize_reviewed_week' not in calls else 'scored',slate_date='2026-12-13',contest_id=s)]
-   if key=='admin_week_projection':
-    ok=calls.count(key)>1
+    data=[dict(id=g,name='Test week',status='closed' if 'admin_finalize_reviewed_week' not in calls else 'published' if calls.count('admin_confirm_week_release')==2 else 'scored',slate_date='2026-12-13',contest_id=s)]
+   if key in ('admin_week_projection','admin_week_release_preview'):
+    ok=calls.count('admin_week_projection')>1
     data=dict(status='scored' if 'admin_finalize_reviewed_week' in calls else 'closed',
      readiness=dict(all_games_verified=ok,games=[dict(game_id=g,verified=True),dict(game_id=s,verified=ok)]))
     if ok:
      data['weekly']=[dict(entry_id=str(i),participant_name='Fixture '+str(i),provisional_rank=i+1,total_points=v,bonus_points=5 if i==0 else 0,pick_points=v-(5 if i==0 else 0)) for i,v in enumerate([25,20,16])]
      data['season']=[dict(participant_name=n,provisional_rank=k,tied=k==1,weeks_played=w,published_points=b,week_points=v,total_points=b+(v or 0)) for n,k,w,b,v in [('Absent',1,1,25,None),('Fixture 0',1,1,0,25),('Fixture 1',3,1,0,20),('Fixture 2',4,1,0,16)]]
+    if key=='admin_week_release_preview':
+     data=dict(year=2026,number=15,week=g,stage='publish' if 'admin_confirm_week_release' in calls else 'approve',projection=data,
+      board=[dict(week_number=n,alias=a,weeks=1,place=i+1,picks=v,bonus=0,points=v) for n in (None,15) for i,(a,v) in enumerate([('North',20),('South',16)])])
+   if key=='admin_confirm_week_release':
+    payload=req.post_data_json
+    assert payload['p_stage']==payload['p_review']['stage']==('approve' if calls.count(key)==1 else 'publish')
+    assert payload['p_reason']=='Fixture reviewed' and payload['p_week']==g
    if key=='admin_finalize_reviewed_week':
     assert req.post_data_json['p_review']['weekly'][0]['total_points']==25
    if key=='nfl_games' and 'id=in.' in req.url:
@@ -222,7 +229,21 @@ with sync_playwright() as tool:
    weekly.locator('select option').filter(has_text='scored').wait_for(state='attached')
    weekly.get_by_text('Provisional standings',exact=False).wait_for()
    assert 'admin_publish_week_results' not in calls
-   print(width,'weekly scoring passed')
+   public=weekly.locator('.release-preview')
+   assert '2 of 3 entries visible' in public.inner_text() and 'North' in public.inner_text() and 'Fixture' not in public.inner_text()
+   for i,title in enumerate(['Approve finishing positions','Publish reviewed results']):
+    go=public.get_by_text(title,exact=True)
+    go.wait_for()
+    assert go.is_disabled()
+    public.locator('input').fill('Fixture reviewed')
+    p.once('dialog',lambda d:d.dismiss())
+    go.click()
+    assert calls.count('admin_confirm_week_release')==i
+    p.once('dialog',lambda d:d.accept())
+    with p.expect_response('**/rpc/admin_confirm_week_release'):go.click()
+   weekly.get_by_text('Published results',exact=False).wait_for()
+   assert calls.count('admin_confirm_week_release')==2 and not public.count()
+   print(width,'weekly scoring, private approval, public preview and publication passed')
    p.click('nav button:text-is("Selection groups")')
    template=p.locator('form').filter(has_text='Create all 14 OB groups')
    template.locator('select').select_option(g)

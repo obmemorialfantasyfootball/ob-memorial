@@ -3,13 +3,17 @@ import {reconcile} from './reconcile.mjs';
 import {extractScoringPlays} from './extraction.mjs';
 import {shutoutCredits} from './final-score.mjs';
 import {normalizeScoringCredits} from './scoring.mjs';
+import {checkApprovedGame} from './game-preview.mjs';
 import {normalizeSchedule} from './schedule.mjs';
 
 // Bind independently checked IDs to the original scoring play. No name guessing.
-export function reviewedGame({payload,expected,roster,assignments}){
+export function reviewedGame({payload,expected,roster,assignments},approved){
  const summary=inspectSummary(payload,expected);
  const [game]=normalizeSchedule([{id:expected.external_game_id,home:expected.home,away:expected.away,kickoff:expected.kickoff_at}]);
- if(!game.eligible)throw Error('Outside weekly schedule');
+ if(approved){
+  checkApprovedGame({expected},approved);
+  if(payload.header.season?.type!==3||payload.header.season.year!==approved.year||!Number.isInteger(approved.year))throw Error('Playoff season mismatch');
+ }else if(!game.eligible)throw Error('Outside weekly schedule');
  const check=reconcile(summary,payload);
  if(!check.reconciled)throw Error(check.issues.join(', '));
  const ids=new Map(roster.map(p=>[p.external_id,p.team]));
@@ -19,7 +23,7 @@ export function reviewedGame({payload,expected,roster,assignments}){
  for(const e of check.events){
   const a=byPlay.get(e.id);
   if(!a||a.team!==e.team||a.description!==e.description||a.yards!==e.yards||a.points!==e.points)throw Error('Stale scoring review');
-  const roles=({'Punt Return Touchdown':['return_td','returner'],'Passing Touchdown':['passing_td','passer','receiver'],'Rushing Touchdown':['rushing_td','rusher'],'Field Goal Good':['field_goal','kicker']})[e.type];
+  const roles=({'Kickoff Return Touchdown':['return_td','returner'],'Interception Return Touchdown':['return_td','returner'],'Punt Return Touchdown':['return_td','returner'],'Passing Touchdown':['passing_td','passer','receiver'],'Rushing Touchdown':['rushing_td','rusher'],'Field Goal Good':['field_goal','kicker']})[e.type];
   if(!roles||e.conversion===2)throw Error('Manual play review required');
   const [kind,...keys]=roles,participants={};
   if(e.conversion===1)keys.push('pat');

@@ -21,8 +21,11 @@ function previewApprovedGame(args){
 }
 
 // Approved schedule evidence must come from the administrator database, not the provider.
-export function previewPostseasonGame(args,approved){
+export function checkApprovedGame(args,approved){
  const e=args.expected;
  if(!approved || !['wild_card','divisional','conference','super_bowl'].includes(approved.round) || approved.external_game_id!==e.external_game_id || approved.home!==e.home || approved.away!==e.away || !Number.isFinite(Date.parse(e.kickoff_at)) || Date.parse(approved.kickoff_at)!==Date.parse(e.kickoff_at))throw Error('Approved playoff game required');
+}
+export function previewPostseasonGame(args,approved){
+ checkApprovedGame(args,approved);
  return previewApprovedGame(args);
 }

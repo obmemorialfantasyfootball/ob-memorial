@@ -21,7 +21,7 @@ function ref(item,prefix){
  if(!path?.startsWith(prefix)||!/^\d{1,20}$/.test(path.slice(prefix.length)))throw Error('Check ESPN reference');
  return path.slice(prefix.length);
 }
-export function automaticPreview({payload,expected,roster,page}){
+export function automaticPreview({payload,expected,roster,page},approved){
  const summary=inspectSummary(payload,expected),check=reconcile(summary,payload);
  if(!check.reconciled)throw Error(check.issues.join(', '));
  const year=payload.header.season?.year;
@@ -44,15 +44,17 @@ export function automaticPreview({payload,expected,roster,page}){
    return ref(matches[0].athlete,season+'athletes/');
   };
   const a={id:e.id,team:e.team,description:e.description,yards:e.yards,points:e.points};
-  const key=new Map([['Field Goal Good','kicker'],['Passing Touchdown','receiver'],['Rushing Touchdown','rusher'],['Punt Return Touchdown','returner']]).get(e.type);
+  const key=new Map([['Field Goal Good','kicker'],['Passing Touchdown','receiver'],['Rushing Touchdown','rusher'],['Kickoff Return Touchdown','returner'],['Interception Return Touchdown','returner'],['Punt Return Touchdown','returner']]).get(e.type);
   if(!key||role(key)!==role('scorer'))throw Error('Check scoring recipient');
   a[key]=role(key);
   if(key==='receiver')a.passer=role('passer');
   if(key!=='kicker'){
+   // Failed attempts can still list a patScorer. Require agreement with both running scores.
+   if(e.conversion===0&&p.pointAfterAttempt?.value===0&&['Two Point Pass','Two Point Rush','Extra Point Missed'].includes(p.pointAfterAttempt.text))return a;
    if(e.conversion!==1||p.pointAfterAttempt?.text!=='Extra Point Good'||role('kicker')!==role('patScorer'))throw Error('Review conversion');
    a.pat=role('patScorer');
   }
   return a;
  });
- return {...reviewedGame({payload,expected,roster,assignments}),assignments};
+ return {...reviewedGame({payload,expected,roster,assignments},approved),assignments};
 }

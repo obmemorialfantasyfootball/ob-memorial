@@ -90,6 +90,7 @@ with sync_playwright() as pw:
   page.locator('.bowl').get_by_text('Review Super Bowl predictions').click()
   page.get_by_text('Create link',exact=True).first.click()
   link=page.get_by_label('Private link for Practice 1',exact=True).input_value()
+  assert link.split('#')[0]=='https://obmemorialfantasyfootball.github.io/ob-memorial/postseason/super-bowl.html'
   assert hashlib.sha256(parse_qs(urlsplit(link).fragment)['token'][0].encode()).hexdigest()==issued[-1]
   private=browser.new_page(viewport={'width':width,'height':890})
   private.route('**/*',route);private.set_default_timeout(3500);private.on('dialog',lambda d:d.accept())

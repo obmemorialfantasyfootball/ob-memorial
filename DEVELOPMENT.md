@@ -457,3 +457,9 @@ After explicit release authorization, check the destination branch for path coll
 ### Homepage integration rehearsal
 
 Use a fresh copy of the public main index.html as base.html in a private staging directory. Build the three participant pages under its postseason directory as described above. Run `python tests/postseason-home.py "$STAGING"` with CHROMIUM configured. The script inserts one card before Weekly Winners and writes index.html only after the weekly form and both navigation paths pass. Never publish base.html. The Week 15 source blob ed498f1718486b36b0c53d50b121582acd7d9586 passed at 320, 390 and 1366 pixels. Removing the card restores the original bytes. The anonymous postseason board returned no published years. No submissions or invitations are needed for this check.
+
+### Public postseason pages published, intake closed
+
+Main 5b067d9bc6ccee2e9f40bfeda90346f4ddf78811 added the homepage card and three pages under postseason/. GitHub Pages succeeded. The canonical homepage, draft.html, results.html and super-bowl.html each returned 200 and matched the staged bytes. Week 15 and Jotform remain in place. Preserve the card on weekly refreshes. The private prediction page requires a participant link. Administrator build 359f2aa5b9f976e7b9fae1f2849dd0b8f6e9f0d0 uses the public prediction destination. Mock private link and replay tests passed at 390 and 1366 px.
+
+The sender source now records the public draft destination for a future release. Deployed Gmail v9 remains untouched with no destination configured and status disabled. The draft gateway returned 503 Draft unavailable. Zero invitation, delivery, receipt, preference and window records. Do not enable sending or submissions without separate approval. Before activation, verify the season and deadlines, approved participant contacts, draft order, player pool, rate limiter and sender deployment. Keep weekly Jotform independent.

@@ -30,7 +30,7 @@ export function renderSuperBowl({panel,season,authorize,rpc,current}){
    out.replaceChildren(el('h4',data.away+' vs. '+data.home+' · '+data.state),el('p','Kickoff '+deadline+' · '+data.people.filter(x=>x.state==='Submitted').length+' of 10 submitted'));
    if(token){
     const field=el('input'),copy=el('button','Copy private link');
-    field.readOnly=true;field.value='https://obmemorialfantasyfootball.github.io/ob-admin-preview/super-bowl.html#season='+id+'&token='+token;
+    field.readOnly=true;field.value='https://obmemorialfantasyfootball.github.io/ob-memorial/postseason/super-bowl.html#season='+id+'&token='+token;
     field.setAttribute('aria-label','Private link for '+person.name);
     copy.type='button';copy.onclick=async()=>{try{await navigator.clipboard.writeText(field.value);copy.textContent='Copied'}catch{field.select();copy.textContent='Copy selected text manually'}};
     out.append(el('strong','Only for '+person.name+'. Copy before refreshing or generating another link.'),field,copy);

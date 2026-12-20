@@ -9,6 +9,6 @@ async function verify(token:string){
  return (await jwtVerify(token,keys,{issuer:['https://accounts.google.com','accounts.google.com'],audience,algorithms:['RS256'],requiredClaims:['exp','iat','sub']})).payload;
 }
 // The owner test is complete. No participant queues are enabled.
-// Only configure a reviewed season, activation time and private form URL after approval.
-const draft={enabled:false,season:'',since:'',url:'',receipts:false,invitations:false};
+// Published destination only. Configure the season and activation time after separate approval.
+const draft={enabled:false,season:'',since:'',url:'https://obmemorialfantasyfootball.github.io/ob-memorial/postseason/draft.html',receipts:false,invitations:false};
 Deno.serve(gmailHandler({verify,probe:false,enabled:false,weekly:false,draft,rpc:createEmailRpc({url:env('SUPABASE_URL'),key:env('SUPABASE_SERVICE_ROLE_KEY')})}));

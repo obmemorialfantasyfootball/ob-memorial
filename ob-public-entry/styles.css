@@ -67,3 +67,10 @@ input[type=checkbox]{min-height:0;width:20px;height:20px;vertical-align:middle}
  #accepted dl{display:grid;grid-template-columns:32% 68%;gap:4px}
  dt,dd{margin:0}
 }
+body[data-page=draft] #actions,body[data-page=draft] #lists section{scroll-margin-top:88px}
+#draftReview{overflow-wrap:anywhere;margin-bottom:18px}
+#draftReview details{border-bottom:1px solid var(--line)}
+#draftReview summary{padding:12px 0;font-weight:650;cursor:pointer}
+#draftFeedback:empty{display:none}
+#draftFeedback{padding:12px;background:#fff6e5;border-radius:8px}
+body[data-page=draft] #confirmation{display:block;background:#eef3f7;padding:14px;border-radius:10px;font-variant-numeric:tabular-nums}

@@ -1,3 +1,4 @@
+import {samePool,showReceipt,showReview} from './review.mjs';
 import '../ob-public-entry/participant.mjs';
 import {sampleDraft} from '../ob-public-entry/practice.mjs';
 import {slots,validate} from './ranking.mjs';
@@ -15,13 +16,17 @@ if(!practice&&!location.hash){
 }
 let credential;if(!practice)try{credential=invitation(location.hash);}finally{history.replaceState(null,'',location.pathname+location.search);}
 if(!endpoint)throw Error('Private draft is not yet activated.');
-const form=practice?{candidates:sampleDraft()}:await loadForm(endpoint,credential);if(form.status==='submitted'){statusNode.textContent='Your preferences have already been submitted. Confirmation: '+form.receipt;return;}
+const form=practice?{candidates:sampleDraft()}:await loadForm(endpoint,credential);if(form.status==='submitted'){showReceipt(form.receipt,true);return;}
 const pool=form.candidates;
+const review=document.querySelector('#draftReview'),feedback=document.querySelector('#draftFeedback'),check=document.querySelector('#checkDraft');
+const deadline=value=>'Deadline: '+new Date(value).toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+let busy=false;
+
 if(practice){
  document.querySelector('#intro').textContent='Practice only · Week 15 sample players, not a playoff roster. Your rankings stay on this device.';
  document.querySelector('#submit').textContent='Review practice rankings';
 }
-statusNode.textContent=practice?'Set your nine roster priorities, then rank each position.':'Deadline: '+new Date(form.deadline).toLocaleString();
+statusNode.textContent=practice?'Set your nine roster priorities, then rank each position.':deadline(form.deadline);
 const rankings=Object.fromEntries(Object.keys(slots).map(p=>[p,pool.filter(x=>x.position===p).map(x=>x.id)]));let priorities=Object.entries(slots).flatMap(([p,n])=>Array(n).fill(p));
 const root=document.querySelector('#lists'),confirm=document.querySelector('#confirm'),submit=document.querySelector('#submit'),status=document.querySelector('#status');
 const names=new Map(pool.map(x=>[x.id,x.name+' · '+x.team]));
@@ -31,11 +36,15 @@ for(const k of ['Roster priorities',...Object.keys(rankings),'Final review'])pos
 position.onchange=()=>{
  if(position.selectedIndex<1)return;
  const section=root.children[position.selectedIndex-1]||document.querySelector('#actions');
- section.scrollIntoView();section.querySelector('select,input')?.focus({preventScroll:true});
+ section.scrollIntoView();if(section.id==='actions')document.querySelector('#confirm').focus({preventScroll:true});
+ else section.querySelector('select,input')?.focus({preventScroll:true});
  position.selectedIndex=0;
 };
 
 function render(){
+ document.querySelector('#actions').hidden=false;
+ feedback.textContent='';check.hidden=true;
+ showReview(review,pool,rankings,priorities,names);
  jump.hidden=false;root.replaceChildren();
  for(const [key,list] of [['Roster slot priorities',priorities],...Object.entries(rankings)]){
   const section=document.createElement('section'),h=document.createElement('h2'),ol=document.createElement('ol');
@@ -68,7 +77,7 @@ function render(){
   root.append(section);
  }
 }
-validate(pool,rankings,priorities);confirm.disabled=false;confirm.onchange=()=>submit.disabled=!confirm.checked;submit.onclick=async()=>{if(submit.disabled||!confirm.checked)return;let payload;try{payload=validate(pool,rankings,priorities);}catch(e){status.textContent=e.message;return;}if(practice){
+validate(pool,rankings,priorities);confirm.disabled=false;confirm.onchange=()=>submit.disabled=!confirm.checked;submit.onclick=async()=>{if(busy||submit.disabled||!confirm.checked)return;let payload;try{payload=validate(pool,rankings,priorities);}catch(e){status.textContent=e.message;return;}if(practice){
  const title=document.createElement('h2');title.textContent='Practice complete · Nothing submitted';
  const summary=document.createElement('section');summary.append(title);
  const line=document.createElement('p');line.textContent='Draft order · '+priorities.join(' → ');summary.append(line);
@@ -76,10 +85,44 @@ validate(pool,rankings,priorities);confirm.disabled=false;confirm.onchange=()=>s
   const p=document.createElement('p');p.textContent=position+' · '+list.slice(0,slots[position]).map(id=>names.get(id)).join(', ');summary.append(p);
  }
  const edit=document.createElement('button');edit.textContent='Edit practice rankings';edit.onclick=()=>{confirm.disabled=false;confirm.checked=false;submit.disabled=true;render()};
- jump.hidden=true;summary.append(edit);root.replaceChildren(summary);submit.disabled=confirm.disabled=true;
+ jump.hidden=true;document.querySelector('#actions').hidden=true;summary.append(edit);root.replaceChildren(summary);submit.disabled=confirm.disabled=true;
  summary.scrollIntoView();return;
 }
-if(!window.confirm('Submit your final rankings? They cannot currently be changed.'))return;submit.disabled=true;confirm.disabled=true;root.querySelectorAll('button,select').forEach(b=>b.disabled=true);status.textContent='Submitting…';try{const receipt=await submitRankings(endpoint,credential,payload);status.textContent='Preferences saved. Confirmation: '+receipt;root.replaceChildren();jump.hidden=true;}catch(e){status.textContent=e.message;}};render();
-
+if(!window.confirm('Submit your final rankings? They cannot currently be changed.'))return;
+busy=true;submit.disabled=confirm.disabled=true;jump.hidden=true;
+root.querySelectorAll('button,select').forEach(b=>b.disabled=true);
+feedback.textContent='Submitting rankings…';
+try{
+ const receipt=await submitRankings(endpoint,credential,payload);
+ showReceipt(receipt);
+}catch{
+ feedback.textContent='Submission not confirmed. Your choices are still on this page. Check the status before trying again.';
+ check.hidden=false;check.focus();
+}finally{busy=false}
+};
+check.onclick=async()=>{
+ if(busy||check.hidden||practice)return;
+ busy=true;check.disabled=true;feedback.textContent='Checking your private invitation…';
+ try{
+  const latest=await loadForm(endpoint,credential);
+  if(latest.status==='submitted'){showReceipt(latest.receipt,true);return}
+  if(!samePool(pool,latest.candidates)){
+   feedback.textContent='The player list has changed. Reopen your original invitation to review the new list before submitting.';
+   return;
+  }
+  if(Date.parse(latest.deadline)<=Date.now()){
+   feedback.textContent='The deadline has passed. Contact the organizer if you need help confirming your submission.';
+   return;
+  }
+  status.textContent=deadline(latest.deadline);
+  confirm.disabled=false;confirm.checked=false;submit.disabled=true;
+  render();
+  feedback.textContent='No submission was found. Your rankings are still here. Review and confirm them again before submitting.';
+  confirm.focus();
+ }catch{
+  feedback.textContent='Could not check the submission. Try checking again or contact the organizer. Your rankings have not been resent.';
+ }finally{check.disabled=false;busy=false}
+};
+render();
 }
 start().catch(e=>{statusNode.textContent=e.message;});

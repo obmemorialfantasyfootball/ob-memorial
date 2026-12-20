@@ -126,6 +126,31 @@ begin
  if public.ob_claim_draft_invite(repeat('b',64),s,now()-interval '1 minute') is not null then raise exception 'Extra invitation';end if;
 end $$;
 rollback to group_test;
+savepoint invitation_through_receipt;
+set local role authenticated;
+do $$
+declare s uuid:=current_setting('ob_test.season')::uuid; j jsonb:=public.owner_draft_group(s);
+begin
+ if public.owner_queue_draft_group(s,j,array[(j->'people'->0->>'participant_id')::uuid])<>1 then raise exception 'Queue failed';end if;
+end $$;
+set local role service_role;
+do $$
+declare s uuid:=current_setting('ob_test.season')::uuid; h text:=repeat('c',64); start_time timestamptz:=now()-interval '1 minute';
+ invite jsonb; f jsonb; prefs jsonb; confirmation uuid; mail jsonb;
+begin
+ invite:=public.ob_claim_draft_invite(h,s,start_time);
+ if invite->>'email' is null or invite->>'email' not like '%@example.invalid' then raise exception 'Unexpected recipient';end if;
+ perform public.finish_postseason_invitation((invite->>'delivery_id')::uuid,'accepted','synthetic-only');
+ f:=public.get_private_postseason_form(s,h);
+ if f->>'status' is distinct from 'open' or jsonb_array_length(f->'candidates')<>90 then raise exception 'Missing choices';end if;
+ select jsonb_object_agg(pos,ids) into prefs from (select x->>'position' pos,jsonb_agg(x->>'id' order by x->>'id' desc) ids from jsonb_array_elements(f->'candidates') x group by 1) q;
+ confirmation:=public.submit_postseason_ranked_preferences(s,h,prefs,'["WR","QB","RB","WR","RB","TE","WR","K","DST"]'::jsonb);
+ mail:=public.ob_claim_draft_receipt(s,start_time);
+ if confirmation is null or mail->>'receipt' is distinct from confirmation::text or mail->>'email' is distinct from invite->>'email'
+  or public.get_private_postseason_form(s,h)->>'confirmation_id' is distinct from confirmation::text then raise exception 'Receipt mismatch';end if;
+ if public.ob_finish_draft_receipt((mail->>'id')::uuid,'accepted') is distinct from true or public.ob_claim_draft_receipt(s,start_time) is not null then raise exception 'Duplicate receipt';end if;
+end $$;
+rollback to invitation_through_receipt;
 do $$
 declare s uuid:=current_setting('ob_test.season')::uuid; entrants uuid[];
 begin
@@ -157,6 +182,7 @@ begin
  perform public.finish_postseason_invitation((j->>'delivery_id')::uuid,'uncertain',null);
 end $$;
 rollback to delivery_test;
+
 savepoint expiration_test;
 update ob_private.postseason_invitations set issued_at=now()-interval '1 hour',expires_at=now()-interval '1 minute'
  where season_id=current_setting('ob_test.season')::uuid and token_hash=decode(lpad('1',64,'0'),'hex');
@@ -166,7 +192,7 @@ declare s uuid:=current_setting('ob_test.season')::uuid; h text; prefs jsonb; f 
 begin
  f:=public.get_private_postseason_form(s,lpad('2',64,'0'));
  if f->>'status' is distinct from 'open' then raise exception 'Missing control';end if;
- select jsonb_object_agg(pos,ids) into prefs from (select x->>'position' pos,jsonb_agg(x->>'id' order by x->>'id') ids from jsonb_array_elements(f->'candidates') x group by 1) q;
+ select jsonb_object_agg(pos,ids) into prefs from (select x->>'position' pos,jsonb_agg(x->>'id' order by x->>'name',x->>'team') ids from jsonb_array_elements(f->'candidates') x group by 1) q;
  foreach h in array array[lpad('1',64,'0'),repeat('e',64),'invalid',null::text] loop
   if public.get_private_postseason_form(s,h) is not null then raise exception 'Invalid form access';end if;
   begin

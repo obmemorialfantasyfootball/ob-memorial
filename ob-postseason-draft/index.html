@@ -1,1 +1,14 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>OB Memorial | Private draft</title><link rel="stylesheet" href="../ob-public-entry/styles.css"><body data-page="draft"><main><section class="card"><p id="intro">Private invitations open your personal rankings.</p><button type="button" id="practiceDraft" hidden>Try a practice draft</button><p>Start at rank 1. Each pick disappears from later menus. Use ↑ to move a player up one spot.</p><p id="status" role="status"></p></section><div id="jump" hidden><label>Jump to<select id="position"></select></label></div><div id="lists"></div><div id="actions" class="card"><label><input type="checkbox" id="confirm" disabled> I reviewed all my rankings.</label><button id="submit" disabled>Submit final rankings</button></div></main><script type="module" src="app.mjs"></script></body></html>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>OB Memorial | Private draft</title><link rel="stylesheet" href="../ob-public-entry/styles.css"><body data-page="draft"><main><section class="card" id="draftIntro"><p id="intro">Private invitations open your personal rankings.</p><button type="button" id="practiceDraft" hidden>Try a practice draft</button><p>Start at rank 1. Each pick disappears from later menus. Use ↑ to move a player up one spot.</p><p id="status" role="status"></p></section><div id="jump" hidden><label>Jump to<select id="position"></select></label></div><div id="lists"></div><div id="actions" class="card" hidden>
+<div id="draftReview"></div>
+<p id="draftFeedback" role="status"></p>
+<button id="checkDraft" hidden type="button">Check submission status</button>
+<label><input type="checkbox" id="confirm" disabled> I reviewed all my rankings.</label><button id="submit" disabled>Submit final rankings</button></div>
+<section class="card" id="receipt" tabindex="-1" hidden>
+<p>OB Memorial · Postseason draft</p>
+<h2>Rankings received</h2>
+<p>Your nine roster priorities and player rankings are on file. The draft will determine your final roster.</p>
+<p>Confirmation number</p>
+<strong id="confirmation"></strong>
+<p>Keep this number for your records. You can also check your receipt by reopening your private invitation while it remains valid.</p>
+<button id="printDraft" type="button">Print or save receipt</button>
+</section></main><script type="module" src="app.mjs"></script></body></html>

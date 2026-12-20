@@ -26,6 +26,12 @@ with sync_playwright() as driver:
    key=req.url.split('?')[0].split('/')[-1]
    data={'token':dict(access_token='synthetic',expires_in=3600),'get_admin_access':dict(authorized=True,role='owner'),
     'seasons':[dict(id='s',year=2025,name='Test season',status='active')],'owner_board_roster':[person]}.get(key,[])
+   if key=='admin_get_locked_postseason_qualification':
+    route.fulfill(body='null',content_type='application/json',headers={'access-control-allow-origin':'*'})
+    return
+   if key=='admin_preview_postseason_qualification':
+    data=dict(source='website',through_week=14,status='preview_ready',candidate_count=10,unpublished_weeks=0,candidates=[
+     dict(participant_name='Test '+str(i),participant_id=str(i),weeks_played=12,total_points=100-i,provisional_rank=i) for i in range(1,11)])
    if key=='owner_legacy_contacts':data=dict(contacts,suggestions=[] if approvals else [pair])
    if key=='owner_confirm_legacy_name':
     approvals.append(req.post_data_json)
@@ -91,4 +97,10 @@ with sync_playwright() as driver:
   public.get_by_text('No public results yet.').wait_for()
   assert not errors and not public.locator('table').count()
   print(width,'show, season, week, history and hide passed')
+  page.click('nav button:text-is("Postseason")')
+  page.locator('#content select').first.select_option('s')
+  page.get_by_text('Qualification',exact=True).click()
+  page.get_by_text('Provisional totals through Week 14',exact=False).wait_for()
+  assert page.locator('.qualification tr').count()==11 and page.locator('.qualification th').count()==4
+  assert not errors and page.evaluate('document.documentElement.scrollWidth<=innerWidth')
   public.close();page.close()

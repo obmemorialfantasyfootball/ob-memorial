@@ -22,6 +22,10 @@ with sync_playwright() as driver:
    key=req.url.split('?')[0].split('/')[-1]
    data={'token':dict(access_token='synthetic',expires_in=3600),'get_admin_access':dict(authorized=True,role='owner'),
     'seasons':[dict(id='s',year=2025,name='Test season',status='active')],'owner_board_roster':[person]}.get(key,[])
+   if key=='owner_legacy_review':
+    data=dict(weeks=2,through_week=2,records=2,matched=False,rows=[
+     dict(name='Practice',played=2,calculated=40,published=40,matched=True,games=[dict(week=1,name='Practice',points=20),dict(week=2,name='Practice',points=20)]),
+     dict(name='Other',published=27,matched=False)])
    if key=='owner_set_board_alias':
     body=req.post_data_json
     assert body['p_participant']==person['id'] and body['p_season']=='s'
@@ -38,6 +42,11 @@ with sync_playwright() as driver:
   page.fill('#signin input[type=password]','Synthetic-only')
   page.get_by_role('button',name='Sign in',exact=True).click()
   page.get_by_role('button',name='Seasons',exact=True).click()
+  page.get_by_text('Check historical scores',exact=True).click()
+  history=page.locator('.legacy-review')
+  history.get_by_text('Practice',exact=True).click()
+  history.get_by_text('Week 2 · 20 pts',exact=True).wait_for()
+  assert history.locator('summary').first.inner_text()=='Other'
   page.get_by_label('Standings season').select_option('s')
   page.get_by_label('Participant and current visibility').select_option(person['id'])
   page.get_by_label('Public display name').fill('North'*8)

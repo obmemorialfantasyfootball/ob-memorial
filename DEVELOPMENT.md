@@ -258,3 +258,9 @@ Verified HTTP 200 and expected practice controls on both GitHub Pages routes, pl
 Weekly entry, standings and postseason draft share a navy and gold header, active page links, and responsive form controls. Use the bundled pages in the same directory. The build includes participant.mjs and styles.css in each static participant page. The private draft shortcut selects a roster section or final review without writing over the invitation fragment. It moves keyboard focus to the relevant control. Results filters stay hidden when no years are available.
 
 Three-page navigation at 360 pixels, WR and final review focus, offline practice and a one-page receipt passed. Public boards passed at 360 and 1366 pixels. The bundled browser regression checked the weekly and invitation paths at 390 and 1366 pixels. No production cutover or participant delivery.
+
+## Postseason pilot target • December 26 • admin preview dfc25e2
+
+The official public season page through Week 14 was read without modifying main. The reviewed source blob ed498f1718486b36b0c53d50b121582acd7d9586 supplied 133 weekly scores and 10 season totals. Staged separately in OB private tables. The staging script accepts the original HTML bytes and emits SQL for review. Keep generated SQL outside public repositories. Source names remain distinct unless confirmed. A proposed name mapping reconciled all 12,915 points in rollback only. No original picks, email addresses or nonpublic participants inferred.
+
+Owner path is Seasons → Check historical scores. Expand a name for weekly detail. This private review cannot create participants, lock qualification or affect the live leaderboard. The pilot still needs approved identities and contact details, finalized eligibility and rules, gateway configuration and a controlled submission and receipt rehearsal. Keep Jotform active.

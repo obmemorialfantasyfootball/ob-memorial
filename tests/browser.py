@@ -41,15 +41,19 @@ with sync_playwright() as tool:
     'admin_consume_nfl_retrieval_limit':True,
     'nfl_teams':[dict(id=s,abbreviation='IND'),dict(id='h',abbreviation='KC'),dict(id='a',abbreviation='BUF')],
     'postseason-nfl-retrieval':v}.get(key,[])
-   if os.getenv('GAME_FILES') and 'nfl_games' in calls:
+   if (os.getenv('GAME_FILES') or os.getenv('SCORE_CACHE')) and 'nfl_games' in calls:
     from uuid import UUID
     phi=str(UUID(int=31337))
-    if key=='nfl_games' and 'or=' not in req.url and 'nfl_game_rosters' not in calls:
+    if key=='nfl_games' and 'or=' not in req.url and ('nfl_game_rosters' not in calls or 'external_game_id' in req.url):
      data=[dict(id=g,season_id=s,home_team_id=phi,away_team_id=s,kickoff_at='2026-12-13T18:00:00+00:00',external_game_id='401873114',external_source='espn')]
+    if key=='admin_nfl_preview' and os.getenv('SCORE_CACHE') and req.post_data_json['p_key'].startswith('scoring:'):
+     with open(os.environ['SCORE_CACHE']) as f:data=json.load(f)
+     data['target']['game']=g
     if key=='nfl_teams':data.append(dict(id=phi,abbreviation='PHI',name='Philadelphia'))
     if key=='weeks' and 'contests!inner' in req.url:data=[dict(id=g,name='Closed fixture',slate_date='2026-12-13',contests=dict(season_id=s,kind='regular'))]
     if key=='nfl_game_rosters':
      data=[dict(team_id=s,player_id=str(UUID(int=int(x))),nfl_players=dict(name='Player '+x,external_source='espn',external_player_id=x)) for x in ['4429084','4050373','4429684','4242335','4571557']]
+     if os.getenv('SCORE_CACHE') and calls.count('nfl_game_rosters')==1:data=data[1:]
     if key=='admin_import_reviewed_game_scoring':
      a=req.post_data_json
      assert a['p_game']==g and a['p_week']==g and a['p_home']==0 and a['p_away']==27 and a['p_reason']=='Reviewed fixture' and len(a['p_credits'])==12
@@ -167,7 +171,7 @@ with sync_playwright() as tool:
    p.once('dialog',lambda d:d.accept())
    p.get_by_text('Import reviewed schedule',exact=True).click()
    p.get_by_text('1 added',exact=False).wait_for()
-   if os.getenv('GAME_FILES'):
+   if (os.getenv('GAME_FILES') or os.getenv('SCORE_CACHE')):
     p.click('nav button:text-is("NFL games")')
     auto=p.locator('.auto-scoring')
     auto.locator('button').first.click()
@@ -177,7 +181,13 @@ with sync_playwright() as tool:
     auto.locator('select').first.select_option(g)
     auto.get_by_text('Retrieve scoring',exact=True).click()
     save=auto.get_by_text('Save reviewed scoring',exact=True)
+    if os.getenv('SCORE_CACHE'):
+     auto.get_by_text('Saving blocked.',exact=False).wait_for()
+     assert not save.count() and 'Richardson' in auto.inner_text()
+     auto.get_by_text('Retrieve scoring',exact=True).click()
     save.wait_for()
+    if os.getenv('SCORE_CACHE'):
+     assert 'Server preview retrieved' in auto.inner_text() and 'summary' not in calls and 'plays' not in calls
     assert save.is_disabled()
     auto.locator('input').fill('Reviewed fixture')
     p.once('dialog',lambda d:d.dismiss())

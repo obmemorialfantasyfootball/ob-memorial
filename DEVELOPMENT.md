@@ -178,3 +178,11 @@ Live dispatch returned 12 eligible Dec 20 games and 16 IND plus 17 TEN players. 
 
 For deployment of ob-nfl-previews bundle the index with ob-admin espn, schedule, teams, players, espn-roster and load-team modules. The dashboard deployment uses tests/build-portal.py with admin and results output paths. The preview browser fixture is a JSON object with game from admin_upcoming_matchups and schedule and roster from admin_nfl_preview, supplied through PREVIEW_FILE. No private exports committed.
 Verified first scheduled dispatch check succeeded at 00:05 UTC. All seven deployed worker files matched the local package.
+
+## Scheduled scoring review
+
+OB preview worker v2 includes the scoring dependencies. Build the complete upload list using tests/package-nfl-preview.py with ESBUILD set. The existing five-minute dispatcher selects one due job. Eligible saved Sunday ESPN games start three hours after kickoff and expire after four days. Only scheduled games without recorded scores, scoring plays or player results qualify. Unfinished or unsupported games retry after an hour. Success refreshes every six hours. Only fresh successful evidence is returned through the admin RPC.
+
+In NFL games choose the matchup and Retrieve scoring. Check the timestamp, totals and individual credits. Fetch fresh from ESPN bypasses stored evidence. Review missing player assignments on the game roster before retrying. Saving needs a matching closed week, note and confirmation. Verification and publication are separate. Ambiguous plays require manual review.
+
+Live server replay of 401873114 returned HTTP 204. Admin RPC evidence reproduced IND 27 PHI 0, 12 credits and 72 projected points. Simulating Dec 20 at 22 UTC in a rolled-back transaction selected 401873131 once then returned idle. No real scoring data changed. Supply the scoring:replay RPC response as SCORE_CACHE for tests/check.sh and tests/browser.py. The browser tests mock data and writes.

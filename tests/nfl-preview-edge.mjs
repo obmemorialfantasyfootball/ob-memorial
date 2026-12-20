@@ -33,3 +33,23 @@ assert.equal(await run(),204);assert.equal(finish.p_data.rosters.length,2);
 claimed=false;job.year=2025;
 assert.equal(await run(),502);assert.equal(finish.p_error,'Season mismatch');
 console.log('Single-use jobs, Sunday night cutoff, provider failure and two-team previews passed');
+claimed=false;job={kind:'scoring',year:2026,external_game_id:'123'};
+const before=requests;
+assert.equal(await run(),502);assert.equal(finish.p_error,'Season mismatch');assert.equal(finish.p_data,null);
+assert.equal(requests,before+1);
+if(process.env.SCORE_CACHE){
+ const {reviewScores}=await import('../ob-admin/score-cache.mjs');
+ const {readFileSync}=await import('node:fs');
+ const {target,data}=JSON.parse(readFileSync(process.env.SCORE_CACHE));
+ const reviewed=reviewScores(data,target,data.players);
+ assert.equal(reviewed.credits.length,12);
+ assert.equal(reviewed.readyForImport,false);
+ assert.deepEqual(reviewed.totals,{IND:27,PHI:0});
+ assert.throws(()=>reviewScores(data,target,data.players.slice(1)),/assignments/);
+ assert.throws(()=>reviewScores(data,{...target,external_game_id:'123'},data.players),/identity/);
+ assert.throws(()=>reviewScores(data,{...target,kickoff_at:'2026-12-13T19:00Z'},data.players),/Kickoff/);
+ const changed=structuredClone(data);
+ changed.assignments[0].yards++;
+ assert.throws(()=>reviewScores(changed,target,data.players),/Stale/);
+ console.log('Scoring replay, incomplete roster, changed game, kickoff and altered play passed');
+}

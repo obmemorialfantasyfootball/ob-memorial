@@ -1,3 +1,4 @@
+import {prepareScores} from '../../../ob-admin/score-cache.mjs';
 import {retrieveScoreboard} from '../../../ob-admin/espn.mjs';
 import {loadTeam} from '../../../ob-admin/load-team.mjs';
 
@@ -31,10 +32,10 @@ Deno.serve(async(req:Request)=>{
     const rosters=await Promise.all([job.away,job.home].map(t=>loadTeam(t,provider)));
     if(rosters.some(x=>x.year!==job.year))throw Error('Season mismatch');
     data={rosters};
-   }else throw Error('Unknown job');
+   }else if(job.kind==='scoring'){data=await prepareScores(job,provider)}else throw Error('Unknown job');
   }catch(e){
    const reason=e instanceof Error?e.message:'';
-   error=/^(ESPN \d{3}|Schedule mismatch|Season mismatch|Scoreboard too large|Roster exceeds size limit\.)$/.test(reason)?reason:'Provider response unavailable or invalid';
+   error=/^(ESPN \d{3}|Game not final|Schedule mismatch|Season mismatch|Scoreboard too large|Roster exceeds size limit\.)$/.test(reason)?reason:'Provider response unavailable or invalid';
   }
   const recorded=await rpc('ob_finish_nfl_preview',{p_nonce,p_data:data,p_error:error});
   return reply(recorded?error?502:204:409);

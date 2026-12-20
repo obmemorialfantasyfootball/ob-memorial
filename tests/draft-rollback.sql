@@ -249,12 +249,14 @@ begin
  exception when others then if sqlerrm<>'Simulation changed; review again' then raise;end if;end;
  perform public.admin_approve_postseason_draft(s,j,'Reviewed synthetic allocation');
  perform public.admin_materialize_postseason_rosters(s);
+ if public.postseason_boards(2025)->>'year' is not null then raise exception 'Draft visible before roster release';end if;
  perform public.admin_publish_postseason_rosters(s);
 end $$;
 set local role anon;
 do $$
 declare j jsonb:=public.get_published_postseason_rosters(current_setting('ob_test.season')::uuid);
 begin
+ if public.postseason_boards(2025)->'rosters' is distinct from j or public.postseason_boards(2025)->>'standings' is not null then raise exception 'Roster-only release failed';end if;
  if coalesce(jsonb_array_length(j),0)<>10 or j::text like '%@%' or j::text like '%token_hash%' or j::text like '%participant_id%' then raise exception 'Public roster privacy or availability';end if;
 end $$;
 reset role;
@@ -322,6 +324,7 @@ begin
    perform public.admin_approve_postseason_game_points(s,match.id,revised,'Corrected game');
    j:=public.admin_preview_postseason_standings(s);
    perform public.admin_publish_postseason_standings(s,j,'Intermediate test');
+   if public.postseason_boards(2025)#>>'{standings,approved_games}' is distinct from '1' or jsonb_array_length(public.postseason_boards(2025)->'games') is distinct from 1 or public.postseason_boards(2025)->>'championship' is not null then raise exception 'Intermediate release failed';end if;
    begin
     perform public.admin_publish_postseason_championship(s,j,'Too early');
     raise exception 'Early championship accepted';
@@ -344,7 +347,9 @@ set local role anon;
 do $$
 declare j jsonb:=public.get_published_postseason_championship(current_setting('ob_test.season')::uuid);
 begin
+ if public.postseason_boards(2025)->'championship' is distinct from j or public.postseason_boards(2025)::text ~* 'participant_id|token_hash|email|@|player_id|season_id' or public.postseason_boards(1900)->>'rosters' is not null then raise exception 'Public snapshot mismatch';end if;
  if coalesce(jsonb_array_length(public.get_published_postseason_games(current_setting('ob_test.season')::uuid)),0)<>13 or coalesce(jsonb_array_length(j),0)<>10 or j::text like '%@%' or j::text like '%participant_id%' then raise exception 'Unsafe or missing championship';end if;
 end $$;
 select 'Ten receipts, 90 picks, rosters, 13 game approvals, corrected yardage, championship lock, intermediate and championship results passed' as result;
 rollback;
+

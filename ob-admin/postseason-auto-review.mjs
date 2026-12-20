@@ -47,8 +47,9 @@ function displayReview({requirements:r,preview:p,audit:a},render){
    heading('Review needed');
    container.append(render([...issues]));
  }
- heading('Player yardage');
- container.append(render(p.yardage.map(x=>({player:names.get(x.player_id),drafted:required.has(x.player_id)?'Yes':'—',passing:show(x.passing),rushing:show(x.rushing),receiving:show(x.receiving)}))));
+ const editing=p.readyForReview&&!p.complete&&!r.existing_event_count&&!r.existing_yardage_count&&p.issues.every(x=>x.reason==='Verify missing yardage');
+ heading(editing?'Players with complete yardage':'Player yardage');
+ container.append(render(p.yardage.filter(x=>!editing||![x.passing,x.rushing,x.receiving].includes(null)).map(x=>({player:names.get(x.player_id),drafted:required.has(x.player_id)?'Yes':'—',passing:show(x.passing),rushing:show(x.rushing),receiving:show(x.receiving)}))));
  if(p.credits.length){heading('Proposed scoring credits');container.append(render(p.credits.map(c=>({recipient:names.get(c.player_id)||c.team,event:c.event_type,yards:c.yards??'—'}))))}
  if(r.existing_event_count||r.existing_yardage_count)heading('Existing statistics found. Use correction controls.');
  return container;

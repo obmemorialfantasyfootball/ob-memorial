@@ -1,6 +1,6 @@
 const pages=[
  ['entry','Weekly entry','Weekly entry','Make one pick in each of 14 groups, then predict the Sunday night score.'],
- ['results','Standings','Results & standings','Compare weekly results and season totals for publicly listed players.'],
+ ['results','Standings','Results & standings','Follow weekly scores, playoff rosters and the race for the championship.'],
  ['draft','Draft','Postseason draft','Set your roster priorities and rank the players at each position.']
 ];
 const active=document.body.dataset.page;

@@ -48,7 +48,26 @@ with sync_playwright() as pw:
   assert 'admin_import_reviewed_postseason_scoring' not in calls
   fields=page.locator('fieldset').filter(has_text='Verify missing yards').locator('input')
   assert fields.count()>0
-  for field in fields.all():field.fill('0')
+  manual=page.locator('.yardage-row:has(small) input')
+  partial=page.locator('.yardage-row:not(:has(small)) input')
+  assert manual.count()>0 and partial.count()>1
+  partial.first.fill('17')
+  bulk='Verify blanks as zero for players with stats'
+  click(bulk)
+  assert partial.first.input_value()=='17' and partial.last.input_value()=='0'
+  assert all(x.input_value()=='' for x in manual.all())
+  click('Show unresolved only')
+  assert partial.first.is_hidden() and manual.first.is_visible()
+  click('Undo zero fill')
+  assert partial.last.is_visible() and partial.first.input_value()=='17' and partial.last.input_value()==''
+  click('Show all players')
+  partial.first.fill('')
+  click(bulk)
+  click('Import reviewed scoring')
+  assert 'admin_import_reviewed_postseason_scoring' not in calls
+  for field in manual.all():field.fill('0')
+  assert '0 of ' in page.locator('.yardage-check [role=status]').inner_text()
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
   click('Import reviewed scoring')
   page.get_by_text('Imported, not approved.',exact=False).wait_for()
   assert not r['scoring_approved']

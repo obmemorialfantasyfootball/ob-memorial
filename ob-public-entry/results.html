@@ -4,8 +4,11 @@
 <title>Results · OB Memorial Fantasy Football</title>
 <link rel="stylesheet" href="styles.css">
 </head><body data-page="results"><main><section class="card">
+<div class="stages" role="group" aria-label="Competition">
+<button id="regular" type="button">Regular season</button><button type="button" id="postseason">Postseason</button>
+</div>
 <div class="filters"><div>
 <label for="year">Season</label><select id="year" disabled></select>
 </div><div><label for="period">Show</label><select id="period" disabled></select>
 </div></div><p role="status" id="message"></p><button id="retry" hidden>Try again</button>
-<section id="board"></section></section></main><script type="module" src="results.js"></script></body></html>
+<section id="board"></section><button id="refreshPlayoffs" hidden>Refresh results</button></section></main><script type="module" src="results.js"></script></body></html>

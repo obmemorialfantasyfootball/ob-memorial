@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Postseason practice · OB Memorial</title>
+<style>
+main{max-width:850px;padding:16px}header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 5%}
+header span{border:1px solid #e5c78a;color:#ffe6a3;padding:6px 10px;border-radius:5px;font-size:14px}
+progress{width:100%;height:12px;accent-color:#16694c}#step{font-weight:700;color:#355976}
+article{background:white;padding:clamp(14px,4vw,32px);border-radius:12px;border:1px solid #dae2eb}
+h1{font-size:clamp(23px,4vw,30px);margin:0}p{line-height:1.5}summary{cursor:pointer;padding:10px 0;font-weight:bold}
+input,button,select{font:inherit}button{min-height:44px;margin-left:0}button:disabled{opacity:.55;cursor:default}#actions{overflow:auto}
+#actions>input{margin:12px 0}#actions>button:last-child,.winner{background:#13513f;color:white}
+.winner{padding:18px;border-radius:8px}.winner h2{margin:6px 0}
+#foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}#foot button{background:transparent;color:#20354f;text-decoration:underline}
+th{text-transform:capitalize}fieldset{min-width:0}#warning{color:#982e14}#start{color:#223e5b}
+</style></head><body><header>OB MEMORIAL <span>Practice only</span></header>
+<main><p id="start">Simulated season · No emails or live changes. Reload to start over.</p>
+<progress aria-label="Practice progress" value="0" max="9"></progress><p id="step"></p>
+<article><h1 tabindex="-1"></h1><p id="hint"></p><div id="actions"></div><p id="warning" role="alert"></p></article>
+<div id="foot"><button id="restart">Start over</button><a href="./">Administrator login</a></div></main></body></html>

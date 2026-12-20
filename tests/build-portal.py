@@ -31,3 +31,10 @@ if len(sys.argv)>2:
   policy=f"""<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src {digest(js)}; style-src 'unsafe-inline'; connect-src https://tzjxlyllodwhuypzmmfa.supabase.co; form-action 'none'; base-uri 'none'">"""
   page=page.replace('<meta charset="utf-8">','<meta charset="utf-8">'+policy,1)
   (dest/filename).write_text(page)
+ # Standalone simulation with no API, credentials or network permissions.
+ folder=Path('ob-admin')
+ js=subprocess.check_output([os.environ.get('ESBUILD','esbuild'),str(folder/'practice.mjs'),'--bundle','--format=iife','--target=es2021','--minify','--charset=utf8']).decode().strip()
+ assert not any(x in js.lower() for x in ['</script','service_role','sb_secret_','sb_publishable_'])
+ policy=f"""<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; script-src {digest(js)}; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">"""
+ page=(folder/'practice.html').read_text().replace('<style>',policy+'<style>'+css).replace('</body>',f'<script>{js}</script></body>')
+ (dest/'practice.html').write_text(page)

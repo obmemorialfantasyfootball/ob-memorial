@@ -37,6 +37,6 @@ export function guide(panel){
   row.append(el('strong',title),el('p',hint),jump);list.append(row);
  }
  box.append(list);
- const link=el('a','View published playoff results');link.href='results.html?view=postseason';link.target='_blank';link.rel='noopener';box.append(link);
+ const link=el('a','View published playoff results');link.href='results.html?view=postseason';link.target='_blank';link.rel='noopener';const practice=el('a','Practice with simulated participants');practice.href='practice.html';practice.target='_blank';practice.rel='noopener';box.append(link,el('p'),practice);
  panel.append(box);
 }

@@ -31,8 +31,28 @@ export async function draftClaim(rpc,policy){
   throw Error('Review invalid invitation');
  }
  link.hash=new URLSearchParams({season:policy.season,token}).toString();
- return {id:'invite:'+invite.delivery_id,attempt:1,to:invite.email,subject:'OB Memorial — Private postseason draft invitation',
-  text:'You qualified for the OB Memorial postseason draft. Use this private link to rank players and set your draft priorities.\n\n'+link.href+'\n\nPlease submit before the deadline shown on the form. Keep your link private.'};
+ return {id:'invite:'+invite.delivery_id,attempt:1,to:invite.email,subject:'OB Memorial postseason draft — submit your rankings',
+  text:`Congratulations! You’re one of 10 qualifiers for the OB Memorial postseason. Open your private draft form below and submit before the Eastern time deadline shown on the form.
+
+${link.href}
+
+Please keep this link private. Anyone with it can submit your rankings.
+
+1. Put your nine roster slots in the order you want to draft them.
+2. Rank every player and defense within each position, starting with your favorite.
+3. Review your choices and submit once. Your rankings are final. Save your confirmation number.
+
+The draft runs automatically in the same order each round, from first place through tenth. On each turn, you get your highest-ranked available choice at that position. Your roster earns points through the Super Bowl.
+
+Practice picks don’t count. Use the private link above for your official entry.
+
+Read the Official Postseason Rules under Official Rules
+https://obmemorialfantasyfootball.github.io/ob-memorial/#rules
+
+Questions? Reply to this email.
+
+Good luck!
+OB Memorial Fantasy Football`};
 }
 export async function draftFinish(rpc,policy,id,attempt,outcome){
  const [kind,key,...extra]=id.split(':');

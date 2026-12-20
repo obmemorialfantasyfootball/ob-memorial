@@ -41,6 +41,10 @@ vm.runInContext(readFileSync(new URL('../../ob-gmail/Code.gs',import.meta.url),'
 assert.throws(()=>context.processConfirmations(),/interrupted/);
 assert.equal(sent[0].to,'first@example.invalid');assert(sent[0].body.includes(receipt));assert(!sent[0].body.includes('token='));
 assert.equal(sent[1].to,'other@example.invalid');
+assert.equal(sent[1].subject,'OB Memorial postseason draft — submit your rankings');
+for(const phrase of ['Eastern time deadline','keep this link private','nine roster slots','Rank every player and defense','rankings are final','Save your confirmation number','first place through tenth','Practice picks don’t count','ob-memorial/#rules'])assert(sent[1].body.includes(phrase));
+assert.equal(sent[1].body.split('token=').length,2);
+assert(!sent[1].subject.includes('token='));
 const link=new URL(sent[1].body.split('\n')[2]),key=invitation(link.hash);
 assert.equal(link.search,'');assert.equal(key.season,season);
 assert.equal(createHash('sha256').update(key.token).digest('hex'),hash);

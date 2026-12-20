@@ -467,3 +467,19 @@ The sender source now records the public draft destination for a future release.
 ### Official Postseason Rules
 
 Public homepage commit be62e579bf5e8533445172e5cf6cae93a221473a adds a native, initially collapsed disclosure immediately below Official Rules. Keep it in weekly updates. The text follows the original playoff letter, fixed first-through-tenth order, fractional scoring and three approved tiebreakers. Historical prizes and dates are omitted. The regular rules, weekly entry and existing links are unchanged. For the original insertion only, run python tests/postseason-rules.py BEFORE.html AFTER.html from development with CHROMIUM set. The test checks exact preservation, screen fit, expansion and keyboard collapse at 320, 390 and 1366 px. The source fragment is tests/postseason-rules.html.
+
+### December 20, 2026 • Postseason administrator readiness review
+
+Decision — ready for setup and practice. Keep participant release closed. The 2026 season is draft. The single active owner is confirmed. All ten distinct participant addresses match the historical entries after merging Kam and Kameron. Matches do not establish inbox delivery. No qualification lock, draft policy, pool, games, ranking window, invitations, delivery rows, submissions, receipts or predictions were present.
+
+The Gmail v10 sender now contains the reviewed invitation and public draft destination. All five deployed files matched source. The sender reported disabled and its ready route returned 503. Weekly mail, draft invitations and receipts remain off. The draft gateway returned 503 for an empty request. The published administrator and participant form hashes match the bundles. No mail sent. Use the form’s Eastern deadline because token expiry can extend past the ranking deadline.
+
+All 90 local suites passed. Both mobile and desktop completed the isolated nine-step walkthrough, 90 picks, unpublished and published standings, and prediction replay. Five private-link sessions with 104 mock candidates covered duplicate, lost response, offline, receipt and reopen behavior. The mock sender tested interruption and quota recovery. No live administrator session or participant inbox delivery was tested in this review.
+
+Before opening, use the Postseason walkthrough in the administrator portal.
+
+1. Verify final standings for the ten, resolve tied slots, lock qualification, initialize and approve scoring. Check first through tenth each round.
+2. Confirm all 14 NFL teams including both byes, six Wild Card matchups and kickoff times. Check available players and lock the pool. Minimum counts are 10 QB, 20 RB, 30 WR, 10 TE, 10 K and 10 DST.
+3. Set an Eastern window that closes before kickoff with time to resolve missing entries. Review all ten addresses and approve the order separately. Do not queue invitations until separately authorized.
+4. At authorized release, verify the dedicated OB_DRAFT_RATE_SECRET and gateway settings before opening. Match sender season and activation timestamp to the queue window. Verify remaining Gmail quota and scheduler, leave weekly mail off, then review delivery status before any retry. Never treat an uncertain send as a confirmed failure.
+5. Confirm ten receipts, close the elapsed window, simulate and review 90 unique picks before approving permanent rosters. Publish separately. Review scoring exceptions each round. Once both Super Bowl teams are known, distribute private prediction links before kickoff. Verify 13 approved games and resolve ties before final publication.

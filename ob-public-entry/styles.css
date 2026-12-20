@@ -86,3 +86,22 @@ body[data-page=draft] #confirmation{display:block;background:#eef3f7;padding:14p
 .winner strong{color:var(--gold);font-size:13px;text-transform:uppercase;letter-spacing:1px}
 .winner h2{margin:4px 0;font-size:26px}
 #refreshPlayoffs{margin-top:20px}
+body[data-page=draft] #jump{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;border-bottom:1px solid var(--line)}
+#jump #position{width:100%;padding-inline:8px}
+#jump button,#finder button{margin:0;width:auto;padding-inline:12px}
+#findPlayer{background:var(--gold);color:var(--navy)}
+#undoMove,#finder .close,#finder .secondary{background:white;color:var(--navy);border-color:var(--line)}
+#moveNotice{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#lists li.moved select{border:2px solid #a36405;background:#fff6e3}
+#lists h2+p{font-size:15px;margin:6px 0;color:#405873}
+#finder{color:var(--navy);padding:20px;border:0;border-radius:18px;width:min(500px,95vw);max-height:90dvh;overflow:auto}
+#finder::backdrop{background:#0a2038a8}
+#finder>div:first-child,#finder .matches>button{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#finder [role=status]{margin:12px 0;font-size:15px}
+#finder .matches{max-height:45dvh;overflow:auto;overscroll-behavior:contain}
+#finder .matches>button{width:100%;text-align:left;padding:12px 4px;color:var(--navy);border-radius:0;background:white;border-top:1px solid var(--line)}
+#finder .matches>button:hover{background:#f3f6fa}
+#finder strong{white-space:nowrap;font-size:14px;background:#edf3f8;border-radius:6px;padding:4px}
+#finder form{display:flex;flex-wrap:wrap;gap:10px}
+#finder form label{width:100%}
+@media(max-width:380px){#jump button{font-size:14px;padding-inline:8px}#finder{padding:14px}}

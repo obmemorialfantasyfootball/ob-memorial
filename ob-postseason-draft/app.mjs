@@ -1,3 +1,4 @@
+import {playerFinder} from './finder.mjs';
 import {samePool,showReceipt,showReview} from './review.mjs';
 import '../ob-public-entry/participant.mjs';
 import {sampleDraft} from '../ob-public-entry/practice.mjs';
@@ -23,15 +24,15 @@ const deadline=value=>'Deadline: '+new Date(value).toLocaleString('en-US',{timeZ
 let busy=false;
 
 if(practice){
- document.querySelector('#intro').textContent='Practice only · Week 15 sample players, not a playoff roster. Your rankings stay on this device.';
+ document.querySelector('#intro').textContent='Practice draft · Week 15 sample players';
  document.querySelector('#submit').textContent='Review practice rankings';
 }
-statusNode.textContent=practice?'Set your nine roster priorities, then rank each position.':deadline(form.deadline);
+statusNode.textContent=practice?'Nothing will be sent. Closing this tab clears your changes.':deadline(form.deadline);
 const rankings=Object.fromEntries(Object.keys(slots).map(p=>[p,pool.filter(x=>x.position===p).map(x=>x.id)]));let priorities=Object.entries(slots).flatMap(([p,n])=>Array(n).fill(p));
 const root=document.querySelector('#lists'),confirm=document.querySelector('#confirm'),submit=document.querySelector('#submit'),status=document.querySelector('#status');
 const names=new Map(pool.map(x=>[x.id,x.name+' · '+x.team]));
 const jump=document.querySelector('#jump'),position=document.querySelector('#position');
-position.add(new Option('Choose a section',''));
+position.add(new Option('Jump to…',''));
 for(const k of ['Roster priorities',...Object.keys(rankings),'Final review'])position.add(new Option(k));
 position.onchange=()=>{
  if(position.selectedIndex<1)return;
@@ -41,14 +42,37 @@ position.onchange=()=>{
  position.selectedIndex=0;
 };
 
+const historyMoves=[],undo=document.querySelector('#undoMove'),notice=document.querySelector('#moveNotice');
+function place(key,list,from,to,scroll=false,reversing=false){
+ if(busy||from===to||!Number.isInteger(to)||to<0||to>=list.length)return;
+ if(!reversing)historyMoves.push({key,list,from,to});
+ const [item]=list.splice(from,1);list.splice(to,0,item);
+ confirm.checked=false;submit.disabled=true;
+ render();
+ const control=root.querySelector('[aria-label="'+key+' rank '+(to+1)+'"]');
+ control.focus({preventScroll:true});
+ if(scroll)control.scrollIntoView({block:'center'});
+ notice.textContent=(reversing?'Undo · ':'')+(names.get(item)??item)+' moved to rank '+(to+1);
+ control.closest('li').classList.add('moved');
+}
+undo.onclick=()=>{
+ if(!historyMoves.length||busy)return;
+ const {key,list,from,to}=historyMoves.pop();place(key,list,to,from,true,true);
+};
+playerFinder(pool,rankings,names,place);
 function render(){
+ undo.disabled=!historyMoves.length;
+
  document.querySelector('#actions').hidden=false;
  feedback.textContent='';check.hidden=true;
  showReview(review,pool,rankings,priorities,names);
  jump.hidden=false;root.replaceChildren();
  for(const [key,list] of [['Roster slot priorities',priorities],...Object.entries(rankings)]){
   const section=document.createElement('section'),h=document.createElement('h2'),ol=document.createElement('ol');
-  h.textContent=key;section.append(h,ol);
+  h.textContent=key;
+  const info=document.createElement('p');
+  info.textContent=list===priorities?'Each round fills one slot with your highest available choice at that position.':'Rank all '+list.length+' · '+slots[key]+' roster '+(slots[key]===1?'spot':'spots');
+  section.append(h,info,ol);
   list.forEach((id,i)=>{
    const li=document.createElement('li'),select=document.createElement('select');
    const label=key+' rank '+(i+1);
@@ -60,18 +84,11 @@ function render(){
     seen.add(value);
     select.add(new Option(names.get(value)??value,String(j)));
    }
-   const place=(from,to)=>{
-    const [item]=list.splice(from,1);list.splice(to,0,item);
-    confirm.checked=false;submit.disabled=true;
-    render();
-    const inputs=root.querySelectorAll('select');
-    for(const control of inputs)if(control.getAttribute('aria-label')===key+' rank '+(to+1))control.focus({preventScroll:true});
-   };
-   select.onchange=()=>place(Number(select.value),i);
+   select.onchange=()=>place(key,list,Number(select.value),i);
    const up=document.createElement('button');
    up.textContent='↑';up.type='button';up.disabled=i===0;
    up.setAttribute('aria-label','Move '+(names.get(id)??id)+' up from '+label);
-   up.onclick=()=>place(i,i-1);
+   up.onclick=()=>place(key,list,i,i-1);
    li.append(select,up);ol.append(li);
   });
   root.append(section);

@@ -1,4 +1,13 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>OB Memorial | Private draft</title><link rel="stylesheet" href="../ob-public-entry/styles.css"><body data-page="draft"><main><section class="card" id="draftIntro"><p id="intro">Private invitations open your personal rankings.</p><button type="button" id="practiceDraft" hidden>Try a practice draft</button><p>Start at rank 1. Each pick disappears from later menus. Use ↑ to move a player up one spot.</p><p id="status" role="status"></p></section><div id="jump" hidden><label>Jump to<select id="position"></select></label></div><div id="lists"></div><div id="actions" class="card" hidden>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>OB Memorial | Private draft</title><link rel="stylesheet" href="../ob-public-entry/styles.css"><body data-page="draft"><main><section class="card" id="draftIntro"><p id="intro">Private invitations open your personal rankings.</p><button type="button" id="practiceDraft" hidden>Try a practice draft</button><p>Choose the order for your nine roster slots. Then use <strong>Find player</strong> to move anyone to a specific rank, or pick directly from the menus. Leaving the page clears unsent changes.</p><p id="status" role="status"></p></section><div id="jump" hidden><select id="position" aria-label="Jump to a draft section"></select>
+<button type="button" id="findPlayer">Find player</button>
+<button type="button" id="undoMove" disabled>Undo</button>
+</div>
+<dialog id="finder" aria-labelledby="findTitle">
+<div><h2 id="findTitle">Find player</h2><button type="button" class="close">Close</button></div>
+<input type="search" aria-label="Search player, team or position" placeholder="Name, team or position" autocomplete="off">
+<p role="status"></p><div class="matches"></div>
+</dialog>
+<div id="moveNotice" role="status"></div><div id="lists"></div><div id="actions" class="card" hidden>
 <div id="draftReview"></div>
 <p id="draftFeedback" role="status"></p>
 <button id="checkDraft" hidden type="button">Check submission status</button>

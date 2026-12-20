@@ -41,13 +41,13 @@ with sync_playwright() as tool:
     other.on('dialog',lambda d:d.accept())
     other.goto(link)
     other.wait_for_selector('#lists select')
-   page.select_option('[aria-label="WR rank 1"]',index=39)
-   if scenario=='duplicate':
-    other=browser.new_page(viewport=dict(width=width,height=800))
-    other.route('**/*',route)
-    other.on('dialog',lambda d:d.accept())
-    other.goto(link)
-    other.wait_for_selector('#lists select')
+   if scenario in ('normal','offline','duplicate'):
+    page.click('#findPlayer')
+    page.get_by_role('searchbox').fill('WR player 39')
+    page.locator('.matches>button').click()
+    page.get_by_role('spinbutton').fill('1')
+    page.get_by_role('button',name='Move player',exact=True).click()
+   else:page.select_option('[aria-label="WR rank 1"]',index=39)
    page.select_option('[aria-label="Roster slot priorities rank 1"]',label="WR")
    assert page.locator('#draftReview li').count()==104
    assert 'WR player 39' in page.locator('#draftReview summary').nth(2).inner_text()

@@ -55,8 +55,12 @@ begin
    perform public.admin_approve_postseason_game(s,evidence,'wild_card');
   end loop;
   if (select count(*) from ob_private.bye_clubs(s))<>2 then raise exception 'Wrong byes';end if;
+  response:=public.owner_bye_rosters(s,true);
+  select count(*) into cnt from ob_private.bye_fetch where season_id=s;
+  if response->>'status' is distinct from 'pending' or cnt<>2 then raise exception 'Expected exactly two queued club requests: %, %',response,cnt;end if;
+  update ob_private.bye_fetch set requested=now()-interval '15 minutes' where season_id=s;
   for i in 13..14 loop
-   insert into ob_private.bye_fetch values(s,teams[i],-i,ts,jsonb_build_array(jsonb_build_object('external_id','990000000000'||i,'name','Test Bye '||i,'position','QB')));
+   insert into ob_private.bye_fetch values(s,teams[i],-i,ts,jsonb_build_array(jsonb_build_object('external_id','990000000000'||i,'name','Test Bye '||i,'position','QB'))) on conflict(season_id,team_id) do update set players=excluded.players,requested=ts;
   end loop;
   response:=public.owner_bye_rosters(s,false);
   picks:=response->'rows';

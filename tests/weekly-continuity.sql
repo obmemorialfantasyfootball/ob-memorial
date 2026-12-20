@@ -260,6 +260,42 @@ begin
  exception when others then if sqlerrm<>'Unpublished scored week required' then raise; end if;end;
 end $$;
 
+reset role;
+savepoint qualification_test;
+do $$
+declare s uuid:=current_setting('ob_test.past')::uuid; w uuid:=current_setting('ob_test.week')::uuid; prior uuid; pid uuid; eid uuid; snap jsonb;
+begin
+ if public.admin_preview_postseason_qualification(s)->>'status' is distinct from 'insufficient_participants' then raise exception 'Unexpected initial field';end if;
+ insert into public.weeks(contest_id,week_number,name,opens_at,deadline_at,status,scoring_rule_set_id,slate_date)
+ select contest_id,2,'Other published week',opens_at+interval '7 days',deadline_at+interval '7 days','closed',scoring_rule_set_id,slate_date+7
+ from public.weeks where id=w returning id into prior;
+ if public.admin_preview_postseason_qualification(s)->>'status' is distinct from 'regular_weeks_pending' then raise exception 'Open field';end if;
+ for i in 1..8 loop
+  insert into public.participants(name,email) values ('Extra '||i,gen_random_uuid()::text||'@example.invalid') returning id into pid;
+  insert into public.entries(week_id,participant_id,participant_name) values(prior,pid,'Extra '||i) returning id into eid;
+  insert into public.entry_results(entry_id,week_id,pick_points,bonus_points,breakdown) values(eid,prior,case when i<=6 then 50+i else 10 end,0,'{}');
+ end loop;
+ update public.weeks set status='published' where id=prior;
+ snap:=public.admin_preview_postseason_qualification(s);
+ if snap->>'status' is distinct from 'cutoff_tie' or jsonb_array_length(snap->'candidates')<>11 then raise exception 'Cutoff mismatch';end if;
+ begin
+  perform public.admin_lock_postseason_qualification(s,snap,'Tie');
+  raise exception 'Tie lock accepted';
+ exception when others then if sqlerrm<>'Qualification preview changed or not ready' then raise;end if;end;
+ update public.entry_results set pick_points=9 where entry_id=eid;
+end $$;
+set local role authenticated;
+do $$
+declare s uuid:=current_setting('ob_test.past')::uuid; snap jsonb:=public.admin_preview_postseason_qualification(s);
+begin
+ begin
+  perform public.admin_lock_postseason_qualification(s,snap-'status','Changed');
+  raise exception 'Changed review accepted';
+ exception when others then if sqlerrm<>'Qualification preview changed or not ready' then raise;end if;end;
+ perform public.admin_lock_postseason_qualification(s,snap,'Practice review');
+ if public.admin_get_locked_postseason_qualification(s)->'candidates' is distinct from snap->'candidates' then raise exception 'Lock mismatch';end if;
+end $$;
+rollback to qualification_test;
 set local role anon;
 do $$
 begin

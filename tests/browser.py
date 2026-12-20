@@ -79,6 +79,18 @@ with sync_playwright() as tool:
     payload=req.post_data_json
     assert payload['p_stage']==payload['p_review']['stage']==('approve' if calls.count(key)==1 else 'publish')
     assert payload['p_reason']=='Fixture reviewed' and payload['p_week']==g
+   if key=='seasons' and 'QUAL_TEST' in calls:data=[dict(id=s,year=2026,name='Fixture',status='active')]
+   if key=='scoring_rule_sets' and 'contests!inner' in req.url:
+    assert 'contests.season_id=eq.'+s in req.url
+    data=[dict(id=g,name='Official',version=2,contests=dict(name='Regular',season_id=s)),dict(id=s,name='Other',version=1,contests=dict(name='Old',season_id=g))]
+   if key in ('admin_preview_postseason_qualification','admin_get_locked_postseason_qualification','admin_lock_postseason_qualification'):
+    candidates=[dict(participant_name='Qualifier '+str(i),participant_id=str(i),provisional_rank=min(i,10),weeks_played=12,pick_points=150-min(i,10),bonus_points=5,total_points=155-min(i,10)) for i in range(1,12)]
+    tie=calls.count('admin_preview_postseason_qualification')==1
+    data=dict(status='cutoff_tie' if tie else 'preview_ready',candidates=candidates if tie else candidates[:10],candidate_count=11 if tie else 10,cutoff_tie=tie,unpublished_weeks=0)
+    if key=='admin_get_locked_postseason_qualification':data=dict(candidates=candidates[:10]) if 'admin_lock_postseason_qualification' in calls else None
+    if key=='admin_lock_postseason_qualification':assert req.post_data_json==dict(p_season=s,p_expected=data,p_reason='Practice review')
+    if data is None:
+     route.fulfill(body='null',content_type='application/json',headers={'access-control-allow-origin':'*'});return
    if key=='admin_finalize_reviewed_week':
     assert req.post_data_json['p_review']['weekly'][0]['total_points']==25
    if key=='nfl_games' and 'id=in.' in req.url:
@@ -256,9 +268,35 @@ with sync_playwright() as tool:
    p.once('dialog',lambda d:d.accept())
    with p.expect_response('**/rpc/admin_build_weekly_groups'):template.locator('button').click()
    assert calls.count('admin_build_weekly_groups')==1
+   calls.append('QUAL_TEST')
    p.click('nav button:text-is("Postseason")')
    p.locator('#content select').nth(0).select_option(s)
    p.locator('#content select').nth(1).select_option(g)
+   review=p.get_by_text('Preview qualification for approval',exact=True)
+   review.click()
+   p.get_by_text('A tie crosses',exact=False).wait_for()
+   assert p.locator('.qualification tr').count()==12
+   review.click()
+   lock=p.get_by_text('Lock these 10 participants',exact=True)
+   lock.wait_for()
+   p.get_by_label('Approval reason',exact=True).first.fill('Practice review')
+   p.once('dialog',lambda d:d.dismiss())
+   lock.click()
+   assert 'admin_lock_postseason_qualification' not in calls
+   p.once('dialog',lambda d:d.accept())
+   lock.click()
+   p.get_by_text('Qualification locked.',exact=False).wait_for()
+   assert lock.is_disabled() and calls.count('admin_lock_postseason_qualification')==1
+   p.get_by_role('button',name='Load approved rules',exact=True).click()
+   p.get_by_text('Choose the approved scoring rules.',exact=True).wait_for()
+   rules=p.locator('select[name=rules]')
+   assert rules.locator('option').count()==2 and 'Official v2' in rules.inner_text()
+   rules.select_option(g)
+   p.locator('#content select').nth(0).select_option('')
+   assert rules.input_value()=='' and not p.locator('.qualification').count()
+   p.locator('#content select').nth(0).select_option(s)
+   p.locator('#content select').nth(1).select_option(g)
+   print(width,'qualification, cutoff tie, lock and rule selection passed')
    p.get_by_text('Retrieve NFL statistics for review',exact=True).click()
    p.get_by_text('BUF 0 at KC 7',exact=True).wait_for()
    assert p.get_by_text('Unknown',exact=True).count()==3

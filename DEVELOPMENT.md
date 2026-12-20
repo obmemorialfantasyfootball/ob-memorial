@@ -211,3 +211,11 @@ Before the shared-place update, OB rollback verified tied-week blocking, skipped
 For regular weekly results an equal total earns the same place. Two leaders share first and the next player is third. There is no secondary sorting criterion for awards. Owner approval and separate publication remain required. Use admin_confirm_week_release for both actions. The older untied-only RPC remains for legacy callers. Public ranks use visible aliases only. Every public leader receives the same highlight. No prize distribution or postseason qualification changes.
 
 OB transactional tests covered ordinary results, 1/1/3 including public aliases, 1/1/1 and 1/2/2. All fixtures rolled back. Admin and public browser mocks tested shared leaders at phone and desktop widths.
+
+## Postseason qualification • preview c2b22a6
+
+Select the active season in Postseason. Use Qualification to inspect cumulative points from published regular weeks. The private list includes entrants hidden from public standings. The existing cutoff is ten people. Shared weekly places remain independent of season qualification. An unresolved tie spanning tenth place shows everyone affected and blocks locking. No tiebreaker is inferred.
+
+The owner uses Preview qualification for approval after checking that all intended regular weeks have been created and published. Review all ten names, enter an approval reason and confirm the lock. The portal reads back the stored field. Invitations remain separate. For event scoring use Load approved rules and select by contest, rule name and version. Changing season clears the rules and team selections.
+
+The weekly continuity rollback exercised insufficient participation, an unpublished week, an 11-person cutoff tie, a changed review and an exact ten-person lock using synthetic results. No locks or weeks remained. Browser mocks exercised cancellation, readback and season filtering at 390 and 1366 pixels. All 78 local suites and edge checks passed.

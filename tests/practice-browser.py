@@ -24,9 +24,20 @@ with sync_playwright() as tool:
  pdf=p.pdf(format='Letter')
  result=subprocess.run(['pdftotext','-','-'],input=pdf,capture_output=True,check=True).stdout.decode()
  assert 'PRACTICE ONLY' in result and 'Group 14' in result and 'Joe Burrow' in result and result.count('\f')==1
- p.goto(base+'draft.html')
+ assert p.locator('nav [aria-current]').inner_text()=='Weekly entry'
+ p.click('nav a[href="draft.html"]')
+ assert p.locator('nav [aria-current]').inner_text()=='Draft'
  p.click('#practiceDraft')
  assert p.locator('#lists select').count()==107
+ p.select_option('#position',label='WR')
+ assert p.evaluate("document.activeElement.getAttribute('aria-label')")=='WR rank 1'
+ p.select_option('#position',label='Final review')
+ assert p.evaluate('document.activeElement.id')=='confirm'
  assert len(urls)==1 and urls[0].endswith('/get_open_contests')
  print('Offline practice, 107 rank menus, one-page practice receipt, no submissions passed')
+ p.click('nav a[href="results.html"]')
+ assert p.locator('nav [aria-current]').inner_text()=='Standings'
+ p.click('nav a[href="entry.html"]')
+ p.wait_for_selector('#practice')
+ print('Three-page navigation, draft shortcuts and keyboard focus passed')
  b.close()

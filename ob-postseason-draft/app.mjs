@@ -1,3 +1,4 @@
+import '../ob-public-entry/participant.mjs';
 import {sampleDraft} from '../ob-public-entry/practice.mjs';
 import {slots,validate} from './ranking.mjs';
 import {invitation,loadForm,submitRankings} from './connection.mjs';
@@ -24,8 +25,18 @@ statusNode.textContent=practice?'Set your nine roster priorities, then rank each
 const rankings=Object.fromEntries(Object.keys(slots).map(p=>[p,pool.filter(x=>x.position===p).map(x=>x.id)]));let priorities=Object.entries(slots).flatMap(([p,n])=>Array(n).fill(p));
 const root=document.querySelector('#lists'),confirm=document.querySelector('#confirm'),submit=document.querySelector('#submit'),status=document.querySelector('#status');
 const names=new Map(pool.map(x=>[x.id,x.name+' · '+x.team]));
+const jump=document.querySelector('#jump'),position=document.querySelector('#position');
+position.add(new Option('Choose a section',''));
+for(const k of ['Roster priorities',...Object.keys(rankings),'Final review'])position.add(new Option(k));
+position.onchange=()=>{
+ if(position.selectedIndex<1)return;
+ const section=root.children[position.selectedIndex-1]||document.querySelector('#actions');
+ section.scrollIntoView();section.querySelector('select,input')?.focus({preventScroll:true});
+ position.selectedIndex=0;
+};
+
 function render(){
- root.replaceChildren();
+ jump.hidden=false;root.replaceChildren();
  for(const [key,list] of [['Roster slot priorities',priorities],...Object.entries(rankings)]){
   const section=document.createElement('section'),h=document.createElement('h2'),ol=document.createElement('ol');
   h.textContent=key;section.append(h,ol);
@@ -65,10 +76,10 @@ validate(pool,rankings,priorities);confirm.disabled=false;confirm.onchange=()=>s
   const p=document.createElement('p');p.textContent=position+' · '+list.slice(0,slots[position]).map(id=>names.get(id)).join(', ');summary.append(p);
  }
  const edit=document.createElement('button');edit.textContent='Edit practice rankings';edit.onclick=()=>{confirm.disabled=false;confirm.checked=false;submit.disabled=true;render()};
- summary.append(edit);root.replaceChildren(summary);submit.disabled=confirm.disabled=true;
+ jump.hidden=true;summary.append(edit);root.replaceChildren(summary);submit.disabled=confirm.disabled=true;
  summary.scrollIntoView();return;
 }
-if(!window.confirm('Submit your final rankings? They cannot currently be changed.'))return;submit.disabled=true;confirm.disabled=true;root.querySelectorAll('button,select').forEach(b=>b.disabled=true);status.textContent='Submitting…';try{const receipt=await submitRankings(endpoint,credential,payload);status.textContent='Preferences saved. Confirmation: '+receipt;root.replaceChildren();}catch(e){status.textContent=e.message;}};render();
+if(!window.confirm('Submit your final rankings? They cannot currently be changed.'))return;submit.disabled=true;confirm.disabled=true;root.querySelectorAll('button,select').forEach(b=>b.disabled=true);status.textContent='Submitting…';try{const receipt=await submitRankings(endpoint,credential,payload);status.textContent='Preferences saved. Confirmation: '+receipt;root.replaceChildren();jump.hidden=true;}catch(e){status.textContent=e.message;}};render();
 
 }
 start().catch(e=>{statusNode.textContent=e.message;});

@@ -45,7 +45,7 @@ ID,Workstream,Task,Status,Dependencies,Implementation evidence,Testing evidence,
 6.5,Public website,Connect postseason rosters.,in progress,3.5,Published-only RPCs,Public module tests,Season and published snapshots pending,ob-postseason-public/data.mjs
 6.6,Public website,Connect postseason game results and standings.,in progress,6.5,Published-only RPCs,Public module tests,Season and published snapshots pending,ob-postseason-public/data.mjs
 6.7,Public website,Connect championship results.,in progress,6.6,Published-only RPCs,Public module tests,Season and published snapshots pending,ob-postseason-public/data.mjs
-6.8,Public website,Complete navigation and visual consistency.,not started,6.1,—,—,No verified implementation in this review,—
+6.8,Public website,Complete navigation and visual consistency.,implemented,6.1,"Shared weekly, standings and draft navigation, responsive layouts and draft shortcuts","Bundled browser checks, 360px navigation, draft focus and one-page receipt",Participant preview only. Production cutover pending,"participant.mjs, styles.css and tests/practice-browser.py"
 7.1,Historical data and contest rules,Verify official scoring rules.,in progress,—,Reviewed distance tables and household limit,"600 distance cases, four fixed values and 58-row count passed in tests/regular-rollback.sql",Bonus and household enforcement need confirmation,official-rules.pdf
 7.2,Historical data and contest rules,Resolve outstanding postseason rule decisions.,blocked,7.1,Policy controls exist,No active season,Confirm playoff decisions before activation,postseason policy tables
 7.3,Historical data and contest rules,Import historical participant records.,not started,8.4,—,—,No verified implementation in this review,—

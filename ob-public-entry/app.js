@@ -1,3 +1,4 @@
+import './participant.mjs';
 import {sampleWeek} from './practice.mjs';
 import {config} from './config.js';
 const $=id=>document.getElementById(id);let current=null,generation=0,pending=null,busy=false,widget=null,token="";

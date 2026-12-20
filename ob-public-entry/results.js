@@ -1,3 +1,4 @@
+import './participant.mjs';
 import {config} from './config.js';
 const $=id=>document.getElementById(id),year=$('year'),period=$('period'),board=$('board');
 let rows=[];
@@ -24,6 +25,8 @@ function show(){
  $('message').textContent=(leaders>1?leaders+' players share first place. ':'')+'Ranks reflect publicly listed players only. Points include published weeks only.';
 }
 async function load(p_year=null){
+ const filters=document.querySelector('.filters');
+ filters.hidden=!year.options.length;
  year.disabled=period.disabled=true;board.replaceChildren();period.replaceChildren();rows=[];
  $('retry').hidden=true;$('message').textContent='Loading results…';
  try{
@@ -31,7 +34,7 @@ async function load(p_year=null){
   if(!res.ok)throw Error();
   const data=await res.json();
   year.replaceChildren(...data.years.map(y=>new Option(String(y),String(y),false,y===data.year)));
-  year.disabled=!data.years.length;
+  filters.hidden=year.disabled=!data.years.length;
   rows=data.rows;
   if(!rows.length){$('message').textContent='No public results yet.';return}
   period.add(new Option('Season standings','season'));

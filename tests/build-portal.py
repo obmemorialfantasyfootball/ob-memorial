@@ -15,7 +15,7 @@ if len(sys.argv)>2:
  folder=Path('ob-public-entry')
  js=subprocess.check_output([os.environ.get('ESBUILD','esbuild'),str(folder/'results.js'),'--bundle','--format=iife','--target=es2021','--minify','--charset=utf8']).decode().strip()
  assert '</script' not in js.lower() and 'sb_secret_' not in js and 'service_role' not in js
- results=(folder/'results.html').read_text().replace('<link rel="stylesheet" href="styles.css">','<style>'+ (folder/'styles.css').read_text()+'</style>').replace('<script type="module" src="results.js"></script>',f'<script>{js}</script>').replace('href="./"','href="entry.html"')
+ results=(folder/'results.html').read_text().replace('<link rel="stylesheet" href="styles.css">','<style>'+ Path('ob-public-entry/styles.css').read_text()+'</style>').replace('<script type="module" src="results.js"></script>',f'<script>{js}</script>').replace('href="./"','href="entry.html"')
  results=results.replace('<head>',f"""<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src {digest(js)}; style-src 'unsafe-inline'; connect-src https://tzjxlyllodwhuypzmmfa.supabase.co">""")
  Path(sys.argv[2]).write_text(results)
  Path(sys.argv[1]).write_text(html.replace('<p id="status"', '<p><a href="entry.html">Weekly entry</a> · <a href="draft.html">Draft</a> · <a href="results.html">View public standings</a></p><p id="status"'))
@@ -26,7 +26,8 @@ if len(sys.argv)>2:
   js=subprocess.check_output([os.environ.get('ESBUILD','esbuild'),str(folder/source),'--bundle','--format=iife','--target=es2021','--minify','--charset=utf8']).decode().strip()
   assert not any(k in js.lower() for k in ['</script','service_role','sb_secret_','admin_confirm_week_release'])
   page=(folder/'index.html').read_text().replace(f'<script type="module" src="{source}"></script>',f'<script>{js}</script>')
-  if filename=='entry.html':page=page.replace('<link rel="stylesheet" href="styles.css">','<style>'+(folder/'styles.css').read_text()+'</style>')
+  if filename=='draft.html':page=page.replace('../ob-public-entry/styles.css','styles.css')
+  page=page.replace('<link rel="stylesheet" href="styles.css">','<style>'+Path('ob-public-entry/styles.css').read_text()+'</style>')
   policy=f"""<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src {digest(js)}; style-src 'unsafe-inline'; connect-src https://tzjxlyllodwhuypzmmfa.supabase.co; form-action 'none'; base-uri 'none'">"""
   page=page.replace('<meta charset="utf-8">','<meta charset="utf-8">'+policy,1)
   (dest/filename).write_text(page)

@@ -252,3 +252,9 @@ Try the Week 15 practice sheet to choose from the December 20, 2026 printable fo
 
 Bundled browser checks with PARTICIPANT_PATH=testbundle/boards/ passed at 390 and 1366 pixels with mocked data and synthetic invitation. A 360 pixel offline test in tests/practice-browser.py verified a single printable page with all 14 groups, 107 draft and priority selectors, and only a contest list request. Real entry submission, live draft submission and production launch remain disabled.
 Verified HTTP 200 and expected practice controls on both GitHub Pages routes, plus the new entry link on results.html.
+
+## Participant navigation • preview dca1df1
+
+Weekly entry, standings and postseason draft share a navy and gold header, active page links, and responsive form controls. Use the bundled pages in the same directory. The build includes participant.mjs and styles.css in each static participant page. The private draft shortcut selects a roster section or final review without writing over the invitation fragment. It moves keyboard focus to the relevant control. Results filters stay hidden when no years are available.
+
+Three-page navigation at 360 pixels, WR and final review focus, offline practice and a one-page receipt passed. Public boards passed at 360 and 1366 pixels. The bundled browser regression checked the weekly and invitation paths at 390 and 1366 pixels. No production cutover or participant delivery.

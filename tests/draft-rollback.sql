@@ -48,10 +48,23 @@ begin
  insert into ob_private.postseason_preference_windows(season_id,opens_at,deadline_at,approved_by) values(s,now()-interval '2 hours',now()+interval '1 hour',owner_id);
  perform public.admin_approve_postseason_draft_order(s,entrants,'snake','Synthetic snake order');
  for i in 1..10 loop
-  insert into ob_private.postseason_invitations(season_id,participant_id,token_hash,expires_at)
-   values(s,entrants[i],decode(lpad(i::text,64,'0'),'hex'),now()+interval '30 minutes');
+  perform public.admin_issue_postseason_invitation(s,entrants[i],lpad(i::text,64,'0'),now()+interval '30 minutes');
  end loop;
 end $$;
+savepoint delivery_test;
+set local role authenticated;
+do $$
+declare s uuid:=current_setting('ob_test.season')::uuid; j jsonb:=public.admin_draft_communications(s); pid uuid:=(j->'people'->0->>'participant_id')::uuid;
+begin
+ if j->>'window' is distinct from 'Open' or jsonb_array_length(j->'people')<>10 then raise exception 'Missing invitations';end if;
+ perform public.admin_queue_postseason_invitation(s,pid);
+ if public.admin_draft_communications(s)->'people'->0->>'status' is distinct from 'pending' then raise exception 'Missing pending state';end if;
+ begin
+  perform public.admin_issue_postseason_invitation(s,pid,repeat('e',64),now()+interval '1 hour');
+  raise exception 'Rotated pending invitation';
+ exception when others then if sqlerrm<>'Review existing delivery before replacing invitation' then raise;end if;end;
+end $$;
+rollback to delivery_test;
 set local role service_role;
 do $$
 declare s uuid:=current_setting('ob_test.season')::uuid; h text; f jsonb; prefs jsonb; receipt uuid;
@@ -71,6 +84,13 @@ set local role authenticated;
 do $$
 declare s uuid:=current_setting('ob_test.season')::uuid; j jsonb;
 begin
+ j:=public.admin_draft_communications(s);
+ if j->>'window' is distinct from 'Closed' or (select count(*) from jsonb_array_elements(j->'people') x where x->>'submitted'='true' and x->>'submitted_at' is not null)<>10
+ or j::text ~ 'token_hash|confirmation_id|@|roster_priorities|preferences' then raise exception 'Status mismatch';end if;
+ begin
+  perform public.admin_issue_postseason_invitation(s,(j->'people'->0->>'participant_id')::uuid,repeat('e',64),now()+interval '1 hour');
+  raise exception 'Receipt link rotated';
+ exception when others then if sqlerrm<>'Rankings already submitted' then raise;end if;end;
  j:=public.admin_simulate_postseason_draft(s);
  if j->>'assigned_count' is distinct from '90' or (select count(distinct x->>'candidate_id') from jsonb_array_elements(j->'picks') x)<>90 then raise exception 'Draft incomplete';end if;
  if j->'picks'->0->>'participant_id' is distinct from j->'picks'->19->>'participant_id' then raise exception 'Wrong snake order';end if;

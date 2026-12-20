@@ -55,6 +55,7 @@ set local role authenticated;
 do $$
 declare w uuid:=current_setting('ob_test.open')::uuid; st text;
 begin
+ if (public.admin_communications_summary(w)->>'interrupted')::int is distinct from 1 then raise exception 'Interrupted delivery count';end if;
  foreach st in array array['delivered','bounced','sending'] loop
   if public.admin_list_confirmation_emails(w,st,10,0)->>'total' is distinct from '1' then raise exception 'Review count %',st;end if;
  end loop;

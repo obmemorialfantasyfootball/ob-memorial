@@ -99,6 +99,14 @@ with sync_playwright() as tool:
     if key=='admin_approve_postseason_draft':assert req.post_data_json['p_expected']==draft_data['draft']
     if key=='admin_approve_postseason_draft_order':
      assert req.post_data_json['p_order']==[r['participant_id'] for r in draft_data['entrants']]
+   if key=='admin_draft_communications':
+    data=dict(window='Open',as_of='2026-12-19T12:00Z',opens_at='2026-12-18T12:00Z',deadline_at='2026-12-21T12:00Z',
+      people=[dict(participant_name='Tester '+str(i),submitted=i<8,submitted_at='2026-12-19T10:00Z' if i<8 else None,status='accepted' if i<8 else 'uncertain' if i==8 else 'not_queued',expires_at='2026-12-21T13:00Z' if i!=9 else None) for i in range(10)])
+   if key=='admin_communications_summary':
+    data=dict(status_counts=dict(pending=2,sent=8,failed=1),interrupted=0,terminal_failures=1)
+   if key=='admin_list_confirmation_emails':
+    assert req.post_data_json['p_status']=='failed'
+    data=dict(total=1,emails=[dict(participant_name='Practice failure',email='private@example.invalid',status='failed',attempt_count=2,terminal_failure=True)])
    if key=='admin_finalize_reviewed_week':
     assert req.post_data_json['p_review']['weekly'][0]['total_points']==25
    if key=='nfl_games' and 'id=in.' in req.url:
@@ -340,7 +348,17 @@ with sync_playwright() as tool:
    p.locator('#content select').nth(1).select_option('')
    assert not p.get_by_text('BUF 0 at KC 7',exact=True).count()
    assert not failures and calls.count('postseason-nfl-retrieval')==1
-   print(width,'passed')
+   p.click('nav button:text-is("Communications")')
+   comm=p.locator('.communications-review')
+   comm.get_by_label('Draft season').select_option(s)
+   comm.get_by_text('8 of 10 rankings submitted',exact=False).wait_for()
+   assert 'Check delivery' in comm.inner_text() and 'Issue invitation' in comm.inner_text()
+   comm.get_by_label('Confirmation week').select_option(g)
+   comm.get_by_text('Practice failure',exact=True).wait_for()
+   assert 'Stopped' in comm.inner_text() and 'private@example.invalid' not in comm.inner_text()
+   assert not any('queue_postseason' in k or 'issue_postseason' in k for k in calls)
+   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+   print(width,'communications review passed')
   except:
    print(failures,calls,p.locator('#status').inner_text(),p.locator('body').inner_text()[-460:]);raise
   import uuid

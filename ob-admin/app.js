@@ -1,3 +1,4 @@
+import {communications} from './communications.mjs';
 import {refreshPanel} from './preview-cache.mjs';
 import {matchupPanel} from './matchup.mjs';
 import {sheetBuilder} from './sheet-builder.mjs';
@@ -105,9 +106,11 @@ async function renderActions(section,rows,access,g,preferred){
 
  }}
  if(section==='Communications'){
- const weeks=await request('/rest/v1/weeks?select=id,name,week_number,status,contest_id&order=week_number.desc&limit=100');if(g!==generation)return;
+ const [weeks,seasons]=await Promise.all([request('/rest/v1/weeks?select=id,name,week_number,status,contest_id,slate_date&order=slate_date.desc&limit=100'),request('/rest/v1/seasons?select=id,name,year&order=year.desc&limit=100')]);
+ if(g!==generation)return;
+ communications({panel,weeks,seasons,current:()=>g===generation,rpc,authorize});
  const page=[field('p_limit','Page size (1–200)','number'),field('p_offset','Offset','number')];const paginate=d=>({...d,p_limit:Number(d.p_limit),p_offset:Number(d.p_offset)});
- if(weeks.length){const week=choose('p_week','Competition week',weeks.map(w=>[w.id,w.name+' — '+w.status+' — '+w.id]));
+ if(weeks.length){const week=choose('p_week','Competition week',weeks.map(w=>[w.id,w.name+' — '+w.status+' — '+(w.slate_date||'')]));
  action('Weekly communications summary',[week],d=>rpc('admin_communications_summary',d));
  action('Review confirmation emails',[week,choose('p_status','Delivery status',[['all','All statuses'],...['pending','sending','sent','delivered','failed','bounced'].map(x=>[x,x])]),...page],d=>rpc('admin_list_confirmation_emails',{...paginate(d),p_status:d.p_status==='all'?null:d.p_status}));}
  action('Review unresolved notifications',[choose('p_overdue','Notification age',[['false','All unresolved'],['true','Older than 24 hours']]),...page],d=>rpc('admin_list_pending_notifications',{...paginate(d),p_overdue:d.p_overdue==='true'}));

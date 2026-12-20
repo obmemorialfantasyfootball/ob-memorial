@@ -321,7 +321,7 @@ with sync_playwright() as tool:
      positions.nth(i).select_option(r['participant_id'])
     p.get_by_text('10 of 10 positions filled',exact=False).wait_for()
     order=p.locator('form').filter(has=p.get_by_role('heading',name='Approve draft order'))
-    order.locator('select[name=mode]').select_option('snake')
+    order.locator('select[name=mode]').select_option('fixed')
     order.locator('input[name=reason]').fill('Practice')
     p.once('dialog',lambda d:d.accept())
     with p.expect_response('**/rpc/admin_approve_postseason_draft_order'):order.locator('button').last.click()

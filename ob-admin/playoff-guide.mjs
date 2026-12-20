@@ -7,14 +7,15 @@ const steps=[
  ['Build the pool','Fetch all 14 rosters. Verify team assignments and both bye teams. Check injuries. Review selections before adding them.','Fetch all 14 ESPN rosters'],
  ['Lock the pool','Verify at least 10 quarterbacks, 20 running backs, 30 receivers, 10 tight ends, 10 kickers and 10 defenses. Check the actual players and roster evidence before locking.','Lock candidate pool'],
  ['Set the ranking window','Check Eastern opening and deadline times. Save privately first. Scheduling is a separate step. End rankings before the first kickoff and allow time to review the draft.','Review draft setup and dates'],
- ['Review order and invitations','Review all ten names and contacts. Use fixed slots across nine rounds. Approve the order separately. Queue invitations only after release authorization. Check delivery in Communications.','Review draft order and invitations'],
+ ['Review order and invitations','Review all ten names and contacts. First through tenth in regular-season order every round. Resolve equal finishes by approving their slots. Approve the order separately. Queue invitations only after release authorization. Check delivery in Communications.','Review draft order and invitations'],
  ['Close and simulate','Check that all ten rankings arrived. Resolve missing entries first. Close the elapsed window and simulate. Stop if any position runs out of ranked players.','Close elapsed preference window'],
  ['Verify 90 selections','Each person gets one QB, two RBs, three WRs, one TE, one kicker and one defense. Confirm 90 unique selections and approve that exact simulation.','Simulate draft for approval'],
  ['Release rosters','Create permanent rosters once. Review them before using Publish permanent rosters. Verify all ten on the public results page.','Create permanent drafted rosters'],
  ['Score each game','Select the approved matchup. Verify final scores, touchdowns, conversions, returns and yardage. Check inactivity separately. Import with a source and reason.','Retrieve NFL statistics for review'],
  ['Approve and correct','Review the point breakdown. Approval requires a reason. To change an approved result, reopen it, correct it, preview and approve again. Republish corrected standings.','Preview game points'],
  ['Publish round updates','Review standings and publish the current game results. Check six Wild Card, four divisional, two conference games and the Super Bowl. Verify each update on the public page.','Preview standings for public update'],
- ['Publish the championship','Confirm 13 approved games, ten totals and current published standings. Resolve any first-place tie before publishing. Final publication locks corrections.','Preview final championship for publication']
+ ['Collect Super Bowl predictions','After the conference finals, approve the confirmed matchup. Issue one private link to each of the ten qualifiers. Check for missing submissions before kickoff.','Review Super Bowl predictions'],
+ ['Publish the championship','Confirm 13 approved games, ten totals and current published standings. Verify ties by closest combined score, closest winning margin, then earlier regular-season slot. Missing predictions lose to submitted ones on equal points. Final publication locks corrections.','Preview final championship for publication']
 ];
 export function guide(panel){
  const el=(tag,t)=>{const n=document.createElement(tag);if(t)n.textContent=t;return n};

@@ -21,11 +21,11 @@ if len(sys.argv)>2:
  Path(sys.argv[1]).write_text(html.replace('<p id="status"', '<p><a href="entry.html">Weekly entry</a> · <a href="draft.html">Draft</a> · <a href="results.html">View public standings</a></p><p id="status"'))
  # Keep the participant clients separate from admin code and server modules.
  dest=Path(sys.argv[1]).parent
- for directory,source,filename in [('ob-public-entry','app.js','entry.html'),('ob-postseason-draft','app.mjs','draft.html')]:
+ for directory,source,filename in [('ob-public-entry','app.js','entry.html'),('ob-postseason-draft','app.mjs','draft.html'),('ob-postseason-draft','super-bowl.mjs','super-bowl.html')]:
   folder=Path(directory)
   js=subprocess.check_output([os.environ.get('ESBUILD','esbuild'),str(folder/source),'--bundle','--format=iife','--target=es2021','--minify','--charset=utf8']).decode().strip()
   assert not any(k in js.lower() for k in ['</script','service_role','sb_secret_','admin_confirm_week_release'])
-  page=(folder/'index.html').read_text().replace(f'<script type="module" src="{source}"></script>',f'<script>{js}</script>')
+  page=(folder/(filename if filename=='super-bowl.html' else 'index.html')).read_text().replace(f'<script type="module" src="{source}"></script>',f'<script>{js}</script>')
   if filename=='draft.html':page=page.replace('../ob-public-entry/styles.css','styles.css')
   page=page.replace('<link rel="stylesheet" href="styles.css">','<style>'+Path('ob-public-entry/styles.css').read_text()+'</style>')
   policy=f"""<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src {digest(js)}; style-src 'unsafe-inline'; connect-src https://tzjxlyllodwhuypzmmfa.supabase.co; form-action 'none'; base-uri 'none'">"""

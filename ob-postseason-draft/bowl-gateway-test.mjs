@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {gateway} from './bowl-gateway.mjs';
+const origin='https://fixture.invalid',season=crypto.randomUUID(),token='f'.repeat(64);
+let allowed=true,writes=0;
+const handle=gateway({origin,enabled:true,rateLimit:async()=>allowed,rpc:async(name,args)=>{
+ assert.equal(name,'sb_prediction');
+ assert.notEqual(args.p_hash,token);
+ assert.equal(args.p_season,season);
+ if(args.p_total===undefined)return {status:'open',home:'A',away:'B',kickoff:'2097-02-10T23:30Z',guess_total:42};
+ writes++;
+ return {status:'saved',guess_total:args.p_total};
+}});
+const send=(extra={},from=origin)=>handle(new Request(origin,{method:'POST',headers:{origin:from,'content-type':'application/json'},body:JSON.stringify({season,token,...extra})}));
+assert.equal((await send({},'https://other.invalid')).status,403);
+assert.equal((await send()).status,200);
+assert.equal((await (await send()).json()).guess_total,undefined);
+for(const extra of [{margin:1},{total:1,margin:2},{total:3,margin:0},{total:2.5,margin:1},{total:51,margin:3,email:'x'}])assert.equal((await send(extra)).status,400);
+allowed=false;
+assert.equal((await send({total:51,margin:3})).status,429);
+allowed=true;
+assert.deepEqual(await (await send({total:51,margin:3})).json(),{status:'saved'});
+assert.equal(writes,1);
+console.log('Super Bowl origin, private response, validation and limiter passed');

@@ -59,13 +59,12 @@ export function renderDraftGroup({panel,season,authorize,rpc,current,invalidate}
   const tie=rows.some((r,i)=>!r.standing||i>0&&r.standing===rows[i-1].standing);
   const summary=el('p'),queue=button('Review selected invitations',showInvites);
   wrap.className='weekly-table';mode.setAttribute('aria-label','Preview round order');
-  mode.add(new Option('Choose round order',''));mode.add(new Option('Snake · reverse every other round','snake'));mode.add(new Option('Fixed · same order every round','fixed'));
+  if(info.mode==='snake')mode.add(new Option('Snake','snake'));mode.add(new Option('Fixed · same order every round','fixed'));
   const title=el('h3',approved?'Approved draft order':'Draft order preview');
   view.append(title,el('p',gates[info.gate]||'Review unavailable.'));
   if(!approved){
    const order=button('Standings order',()=>{rows=initialOrder(info.people);render()});
-   const reverse=button('Reverse standings',()=>{rows=initialOrder(info.people,true);render()});
-   tools.append(order,reverse,el('p','Change a draft slot to swap two people. Pick numbers cover all nine rounds.'));
+   tools.append(order,el('p','Only tied finishers may swap slots. Pick numbers cover all nine rounds.'));
    if(tie)tools.append(el('strong','Tied or missing ranks require your decision. The displayed sequence is only a starting point.'));
    view.append(tools);
   }
@@ -97,8 +96,8 @@ export function renderDraftGroup({panel,season,authorize,rpc,current,invalidate}
     if(approved)cell.textContent=i+1;
     else{
      const slot=el('select');slot.setAttribute('aria-label','Slot for '+r.participant_name);
-     for(let k=1;k<=10;k++)slot.add(new Option(k,k));
-     slot.value=i+1;
+     for(let k=1;k<=10;k++)if(rows[k-1].standing===r.standing)slot.add(new Option(k,k));
+     slot.value=i+1;slot.disabled=slot.options.length===1;
      slot.onchange=()=>{const j=Number(slot.value)-1;[rows[i],rows[j]]=[rows[j],rows[i]];render()};
      cell.append(slot);
     }

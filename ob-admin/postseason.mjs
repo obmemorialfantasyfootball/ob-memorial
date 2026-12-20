@@ -1,3 +1,4 @@
+import {renderSuperBowl} from './super-bowl.mjs';
 import {guide} from './playoff-guide.mjs';
 import {namedPoints} from './playoff-review.mjs';
 import {renderDraftGroup} from './draft-group.mjs';
@@ -80,4 +81,5 @@ export async function renderPostseason({panel,seasons,games,teams,access,rpc,aut
  renderEvents({panel,season,game,games,teams,access,rpc,authorize,current,invalidate,request});
  renderAutoReview({panel,season,game,rpc,authorize,current,renderResult,teams,invalidate,request});
  renderCorrections({panel,season,game,access,rpc,authorize,current,invalidate});
+ if(access.role==='owner')renderSuperBowl({panel,season,authorize,rpc,current});
 }

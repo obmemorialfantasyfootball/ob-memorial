@@ -42,6 +42,7 @@ export function showPlayoffs(root,data,view){
    add(banner,'h2',winner.name);add(banner,'span',formatPoints(winner.points)+' fantasy points');
   }
   const rows=data.championship??data.standings?.standings;
+  add(root,'p','Final ties go to the closest Super Bowl combined score, then closest winning margin, then higher regular-season placement (approved draft slot). A submitted prediction beats a missing one on equal points.');
   if(!rows?.length)add(root,'p','Rosters are published. Standings will appear after the first game results are published.');
   else{
    const title=data.championship?'Final standings':'Postseason standings';

@@ -30,7 +30,7 @@ begin
   entrants:=array_append(entrants,pid);
  end loop;
  insert into ob_private.postseason_qualification_snapshots(season_id,candidates,approved_by,reason)
- select s,jsonb_agg(jsonb_build_object('participant_id',x,'participant_name','Participant '||ord)),owner_id,'Rollback test' from unnest(entrants) with ordinality t(x,ord);
+ select s,jsonb_agg(jsonb_build_object('participant_id',x,'participant_name','Participant '||ord,'provisional_rank',ord)),owner_id,'Rollback test' from unnest(entrants) with ordinality t(x,ord);
  insert into ob_private.postseason_draft_config(season_id,created_by) values(s,owner_id);
  select array_agg(id order by abbreviation) into teams from public.nfl_teams;
  for i in 1..14 loop
@@ -383,5 +383,3 @@ begin
 end $$;
 select 'Scoring rules, 29.3 QB, ten receipts, 90 fixed picks, rosters, 13 game approvals, corrected yardage, championship lock, intermediate and championship results passed' as result;
 rollback;
-
-

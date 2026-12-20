@@ -83,12 +83,12 @@ with sync_playwright() as driver:
     data=dict(added=3,players=2,defenses=1)
    if key=='owner_draft_group':data=group
    if key=='admin_approve_postseason_draft_order':
-    assert req.post_data_json==dict(p_season='s',p_mode='fixed',p_order=['id'+str(i) for i in range(10,0,-1)],p_reason='Practice')
+    assert req.post_data_json==dict(p_season='s',p_mode='fixed',p_order=['id'+str(i) for i in range(1,11)],p_reason='Practice')
     group.update(mode='fixed')
-    for i,r in enumerate(group['people']):r['draft_slot']=10-i
+    for i,r in enumerate(group['people']):r['draft_slot']=i+1
    if key=='owner_queue_draft_group':
     args=req.post_data_json
-    assert args['p_expected']==group and args['p_selected']==['id'+str(i) for i in range(10,2,-1)]
+    assert args['p_expected']==group and args['p_selected']==['id'+str(i) for i in range(3,11)]
     invitations.append(args)
     group.update(gate='none',available=0)
     data=8
@@ -202,14 +202,11 @@ with sync_playwright() as driver:
   load.click()
   dg.get_by_text('Practice only.',exact=False).wait_for()
   assert not dg.locator('input[type=checkbox]').count()
-  dg.get_by_label('Preview round order').select_option('snake')
-  assert '1, 20, 21, 40' in dg.locator('tr').nth(1).inner_text()
-  dg.get_by_label('Slot for Test 1',exact=True).select_option('3')
-  assert 'Test 3' in dg.locator('tr').nth(1).inner_text()
+  assert '1, 11, 21, 31' in dg.locator('tr').nth(1).inner_text()
+  assert dg.get_by_label('Slot for Test 1',exact=True).is_disabled()
   group.update(locked=True,gate='ready',available=9,opens='2096-12-20T12:00:00Z',deadline='2096-12-25T12:00:00Z')
   group['people'][0]['state']='Submitted'
   load.click()
-  dg.get_by_text('Reverse standings',exact=True).click()
   dg.get_by_label('Preview round order').select_option('fixed')
   dg.get_by_label('Group draft order reason').fill('Practice')
   dg.get_by_text('Review order for approval').click()
@@ -225,7 +222,7 @@ with sync_playwright() as driver:
   send.click()
   dg.get_by_text('8 invitations queued.',exact=False).wait_for()
   assert len(invitations)==1 and not errors and page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-  print(width,'practice draft, swap, fixed order and reviewed group invitations passed')
+  print(width,'practice draft, slot lock, fixed order and reviewed group invitations passed')
   wc=page.locator('.wild-card')
   check=wc.get_by_text('Check playoff field',exact=True)
   check.click()

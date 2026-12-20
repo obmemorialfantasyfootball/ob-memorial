@@ -3,15 +3,20 @@ const pages=[
  ['results','Standings','Results & standings','Follow weekly scores, playoff rosters and the race for the championship.'],
  ['draft','Draft','Postseason draft','Set your roster priorities and rank the players at each position.']
 ];
+const postseasonOnly=document.body.dataset.contest==='postseason';
+if(postseasonOnly){
+ pages[0]=['home','Home'];
+ pages[1]=['results','Standings','Playoff standings','Check your drafted roster, game scores and championship standings.'];
+}
 const active=document.body.dataset.page;
 const page=pages.find(p=>p[0]===active);
 const header=document.createElement('header');
 header.innerHTML=`<div class="bar"><div class="brand"><b>OB</b><span>OB Memorial<small>Fantasy Football</small></span></div>
-<nav aria-label="Participant pages">${pages.map(([key,label])=>`<a href="${key}.html" ${key===active?'aria-current="page"':''}>${label}</a>`).join('')}</nav></div></header>`;
+<nav aria-label="Participant pages">${pages.map(([key,label])=>`<a href="${key==='home'?'../':key+'.html'}" ${key===active?'aria-current="page"':''}>${label}</a>`).join('')}</nav></div></header>`;
 document.body.prepend(header);
 const hero=document.createElement('section');
 hero.className='hero';
-hero.innerHTML=`<div><span class="eyebrow">${active==='draft'?'Postseason':'Regular season'} &nbsp; / &nbsp; Preview</span><h1>${page[2]}</h1><p>${page[3]}</p></div>
+hero.innerHTML=`<div><span class="eyebrow">${postseasonOnly?'OB Memorial · Postseason':(active==='draft'?'Postseason':'Regular season')+' · Preview'}</span><h1>${page[2]}</h1><p>${page[3]}</p></div>
 <svg viewBox="0 0 250 160" aria-hidden="true" fill="none">
 <g stroke="#f3c76a" stroke-width="2"><path d="M20 116h63M40 126h38M8 106h48M179 32h48M185 22h22" opacity=".56"/>
 <g transform="rotate(-28 132 80)">

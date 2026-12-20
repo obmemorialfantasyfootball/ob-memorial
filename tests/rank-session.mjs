@@ -5,7 +5,7 @@ import {draftClaim} from '../ob-public-entry/server/draft-mail.mjs';
 import {gateway} from '../ob-postseason-draft/gateway.mjs';
 import {validate} from '../ob-postseason-draft/ranking.mjs';
 const origin='https://obmemorialfantasyfootball.github.io',uuid=()=>crypto.randomUUID();
-const policy={enabled:true,invitations:true,receipts:true,season:uuid(),since:new Date(0).toISOString(),url:origin+'/ob-admin-preview/draft.html'};
+const policy={enabled:true,invitations:true,receipts:true,season:uuid(),since:new Date(0).toISOString(),url:origin+(process.env.OB_POSTSEASON_BUILD?'/ob-memorial/postseason/':'/ob-admin-preview/')+'draft.html'};
 const email='test@example.invalid',deadline=new Date(Date.now()+3600000).toISOString();
 const candidates=Object.entries({QB:10,RB:20,WR:40,TE:10,K:10,DST:14}).flatMap(([position,n])=>Array.from({length:n},(_,i)=>({id:uuid(),name:position+' player '+i,position,team:'IND'})));
 let hash,receipt,submitted=0,mail;

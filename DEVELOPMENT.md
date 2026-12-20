@@ -436,3 +436,20 @@ The temporary test used a single authorized owner, copies of the current invitat
 The draft toolbar includes Jump to, Find player and Undo. Search the whole pool by name, team abbreviation or position. Select a player, enter their new rank within that position, and choose Move player. Remaining choices keep their relative order. The position menus and up arrows still work. Undo reverses moves, including changes to roster priorities, in the current tab. Every change clears the final submission checkbox and refreshes the review. Closing the tab loses unsent edits. No storage, server or mail configuration changed.
 
 tests/draft-finder.py passed at 320, 390 and 1366 pixels. Tested a no-match search, combined terms, invalid rank, moving a receiver to first and last, no duplication, two undos, review refresh, confirmation reset, keyboard dismissal and zero external requests during practice. tests/rank-session.py submitted a move from WR 40 to 1 through the local gateway with synthetic storage. Duplicate tabs, interrupted calls, retry, printable receipt and reopening passed. tests/practice-browser.py passed all 107 menus and navigation. 90 regression suites passed. No new real participant submissions or emails.
+
+## Scheduled owner check and participant release candidate · December 19, 2026
+
+The private OB Apps Script had zero triggers before testing. An isolated copy of the OB submission and receipt routines held one synthetic 98-player owner submission. The temporary sender could only claim receipts for the synthetic season and enforced the OB owner recipient. Invitation and weekly sends were off. Running startConfirmations installed one five-minute trigger. Without manually running processConfirmations, Google claimed and acknowledged the receipt at 11:24 PM Eastern. Exactly one message arrived in the OB inbox with the matching full confirmation ID. This proves scheduled owner receipt delivery. Invitation delivery was previously tested manually. External mailbox delivery and unattended invitation delivery are still unverified.
+
+Restored the original Gmail source as v9, compared the deployed files, ran stopConfirmations and verified zero triggers. Removed the isolated schema and six temporary functions. Gmail status disabled, draft requests closed (503), 2026 season draft, zero contest invitations, deliveries, preferences and receipt jobs.
+
+To stage the postseason pages, set ESBUILD and CHROMIUM and run from the development branch in a clean shell.
+
+    export OB_POSTSEASON_BUILD="$(mktemp -d)"
+    python tests/build-postseason.py "$OB_POSTSEASON_BUILD"
+    python tests/postseason-launch.py "$OB_POSTSEASON_BUILD"
+    python tests/rank-session.py
+
+The proposed path is /ob-memorial/postseason/ under the existing GitHub Pages site. Only draft.html, results.html and super-bowl.html belong in that folder. The candidate links Home to ../, defaults to playoff standings and omits the preview label and weekly entry navigation. The public homepage, Jotform, Pages settings and active release destinations were not changed. All six preview pages and the existing public homepage returned 200. Staged checks used intercepted requests at 360 and 1366 pixels for public boards, ten rosters, prediction submission and replay. Synthetic private sessions passed normal, duplicate, offline, receipt print and reopen paths. No live draft or email activation is part of the build.
+
+After explicit release authorization, check the destination branch for path collisions, add only the three pages and approved homepage links, then verify the hosted pages. Update the sender draft URL and the administrator Super Bowl link destination together before issuing private links. Verify participant contacts, final standings, season, approved NFL field, pool and Eastern window. Activate draft intake and scheduling only for an authorized release. Keep weekly delivery disabled. Stop scheduling after the authorized window and confirm no outstanding receipts.

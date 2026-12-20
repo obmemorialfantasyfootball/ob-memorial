@@ -3,7 +3,9 @@ import './participant.mjs';
 import {config} from './config.js';
 const $=id=>document.getElementById(id),year=$('year'),period=$('period'),board=$('board');
 let rows=[],snapshot,serial=0;
-let playoffs=new URLSearchParams(location.search).get('view')==='postseason';
+const postseasonOnly=document.body.dataset.contest==='postseason';
+if(postseasonOnly)document.querySelector('.stages').hidden=true;
+let playoffs=postseasonOnly||new URLSearchParams(location.search).get('view')==='postseason';
 function show(){
  if(playoffs){$('message').textContent=showPlayoffs(board,snapshot,period.value);return}
  const weekly=period.value!=='season';
@@ -64,7 +66,7 @@ async function load(p_year=null){
  }
 }
 function switchStage(next){
- if(next===playoffs)return;
+ if(postseasonOnly||next===playoffs)return;
  playoffs=next;year.replaceChildren();period.replaceChildren();
  const url=new URL(location.href);
  if(next)url.searchParams.set('view','postseason');else url.searchParams.delete('view');

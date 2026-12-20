@@ -2,9 +2,10 @@
 import os,subprocess,json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-origin='https://obmemorialfantasyfootball.github.io/ob-admin-preview/draft.html'
+staged=os.getenv('OB_POSTSEASON_BUILD')
+origin='https://obmemorialfantasyfootball.github.io/'+('ob-memorial/postseason/' if staged else 'ob-admin-preview/')+'draft.html'
 endpoint='https://tzjxlyllodwhuypzmmfa.supabase.co/functions/v1/ob-postseason-preferences'
-doc=Path('testbundle/boards/draft.html').read_text()
+doc=(Path(staged or 'testbundle/boards')/'draft.html').read_text()
 with sync_playwright() as tool:
  browser=tool.chromium.launch(executable_path=os.environ['CHROMIUM'],args=['--no-sandbox'])
  for width,scenario in [(390,'duplicate'),(1366,'duplicate'),(360,'lost'),(1366,'offline'),(390,'normal')]:

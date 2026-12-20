@@ -1,4 +1,5 @@
-import {serverPreview} from './server-preview.mjs';
+import {retrievePlayPage} from './espn-assignments.mjs';
+import {serverPreview,playoffPreview} from './server-preview.mjs';
 import {inspectSummary} from './espn-summary.mjs';
 import {reconcile} from './reconcile.mjs';
 const origin="https://obmemorialfantasyfootball.github.io";
@@ -57,9 +58,21 @@ Deno.serve(async(req:Request)=>{
     const summary=await read(upstream,4194304);
     if(summary?.header?.id!==q.external_game_id)return out(502,{error:"NFL game identity mismatch"});
     try{
-      const preview=serverPreview(q,summary);
+
       const final=inspectSummary(summary,{external_game_id:q.external_game_id,home:q.home_team,away:q.away_team,kickoff_at:q.kickoff});
       const audit=reconcile(final,summary);
+      let preview;
+      if(audit.reconciled){
+        try{
+          const page=await retrievePlayPage(q.external_game_id);
+          preview=playoffPreview(q,summary,page);
+        }catch{
+          preview=serverPreview(q,summary);
+          preview.complete=false;
+          preview.readyForReview=false;
+          preview.issues.push({reason:'Check ESPN play details and game roster mappings. Automatic import is blocked.'});
+        }
+      }else preview=serverPreview(q,summary);
       for(const reason of audit.issues)preview.issues.push({reason});
       if(!audit.reconciled)preview.complete=false;
       const data={version:4,season:b.season,requirements:q,preview,audit,requires_review:true,summary};

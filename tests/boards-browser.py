@@ -13,7 +13,11 @@ with sync_playwright() as driver:
  for width in [360,1366]:
   page=browser.new_page(viewport={'width':width,'height':850})
   page.set_default_timeout(3500)
-  page.on('dialog',lambda d:d.accept())
+  decisions=[False,True]
+  page.on('dialog',lambda d:d.dismiss() if decisions and not decisions.pop(0) else d.accept())
+  approvals=[]
+  pair=dict(source='O West',target='Other West',extra=10,existing=17,total=27)
+  contacts=dict(through_week=2,people=[dict(name='Sample',contact='s***@example.invalid',last_week=2,state='Matched')],suggestions=[pair])
   person=dict(id='abc12345',name='Private name',alias=None)
   errors=[]
   page.on('pageerror',lambda e:errors.append(str(e)))
@@ -22,6 +26,11 @@ with sync_playwright() as driver:
    key=req.url.split('?')[0].split('/')[-1]
    data={'token':dict(access_token='synthetic',expires_in=3600),'get_admin_access':dict(authorized=True,role='owner'),
     'seasons':[dict(id='s',year=2025,name='Test season',status='active')],'owner_board_roster':[person]}.get(key,[])
+   if key=='owner_legacy_contacts':data=dict(contacts,suggestions=[] if approvals else [pair])
+   if key=='owner_confirm_legacy_name':
+    approvals.append(req.post_data_json)
+    route.fulfill(status=204,headers={'access-control-allow-origin':'*'})
+    return
    if key=='owner_legacy_review':
     data=dict(weeks=2,through_week=2,records=2,matched=False,rows=[
      dict(name='Practice',played=2,calculated=40,published=40,matched=True,games=[dict(week=1,name='Practice',points=20),dict(week=2,name='Practice',points=20)]),
@@ -47,6 +56,14 @@ with sync_playwright() as driver:
   history.get_by_text('Practice',exact=True).click()
   history.get_by_text('Week 2 · 20 pts',exact=True).wait_for()
   assert history.locator('summary').first.inner_text()=='Other'
+  history.get_by_text('s***@example.invalid',exact=True).wait_for()
+  approval=history.get_by_text('Review name match',exact=True)
+  approval.click()
+  assert not approvals
+  approval.click()
+  approval.wait_for(state='detached')
+  history.get_by_text('s***@example.invalid',exact=True).wait_for()
+  assert approvals==[dict(p_season='s',p_expected=contacts,p_pair=pair)]
   page.get_by_label('Standings season').select_option('s')
   page.get_by_label('Participant and current visibility').select_option(person['id'])
   page.get_by_label('Public display name').fill('North'*8)

@@ -74,6 +74,25 @@ begin
  perform public.finish_postseason_invitation((j->>'delivery_id')::uuid,'uncertain',null);
 end $$;
 rollback to delivery_test;
+savepoint expiration_test;
+update ob_private.postseason_invitations set issued_at=now()-interval '1 hour',expires_at=now()-interval '1 minute'
+ where season_id=current_setting('ob_test.season')::uuid and token_hash=decode(lpad('1',64,'0'),'hex');
+set local role service_role;
+do $$
+declare s uuid:=current_setting('ob_test.season')::uuid; h text; prefs jsonb; f jsonb;
+begin
+ f:=public.get_private_postseason_form(s,lpad('2',64,'0'));
+ if f->>'status' is distinct from 'open' then raise exception 'Missing control';end if;
+ select jsonb_object_agg(pos,ids) into prefs from (select x->>'position' pos,jsonb_agg(x->>'id' order by x->>'id') ids from jsonb_array_elements(f->'candidates') x group by 1) q;
+ foreach h in array array[lpad('1',64,'0'),repeat('e',64),'invalid',null::text] loop
+  if public.get_private_postseason_form(s,h) is not null then raise exception 'Invalid form access';end if;
+  begin
+   perform public.submit_postseason_ranked_preferences(s,h,prefs,'["QB","RB","WR","TE","RB","WR","WR","K","DST"]'::jsonb);
+   raise exception 'Invalid submission accepted';
+  exception when insufficient_privilege then if sqlerrm<>'Invalid invitation' then raise;end if;end;
+ end loop;
+end $$;
+rollback to expiration_test;
 set local role service_role;
 do $$
 declare s uuid:=current_setting('ob_test.season')::uuid; h text; f jsonb; prefs jsonb; receipt uuid;

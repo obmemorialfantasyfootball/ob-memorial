@@ -30,6 +30,39 @@ export function legacyReview(panel,seasons,rpc,authorize,current){
     tr.insertCell().append(details);
     for(const v of [row.played??0,row.calculated??'—',row.published??'—',row.matched?'Match':'Review'])tr.insertCell().textContent=v;
    }
+   const season=select.value;
+   const contacts=await rpc('owner_legacy_contacts',{p_season:season});
+   if(!current())return;
+   if(!contacts||contacts.through_week!==through_week)throw Error();
+   const {people,suggestions}=contacts;
+   out.append(el('h4','Entry contacts · '+people.filter(p=>p.state==='Matched').length+' of '+people.length+' matched'),
+    el('p','Matches use names and entry addresses. They do not verify email ownership.'));
+   const box=el('div'),list=el('table');box.className='weekly-table';box.append(list);out.append(box);
+   const labels=list.insertRow();
+   for(const k of ['Participant','Last entry week','Email','Check'])labels.append(el('th',k));
+   for(const p of people){
+    const tr=list.insertRow();
+    for(const v of [p.name,p.last_week??'—',p.contact??'—',p.state])tr.insertCell().textContent=v;
+   }
+   for(const pair of suggestions){
+    const review=el('button','Review name match');review.type='button';
+    const note=pair.source+' ('+pair.extra+') + '+pair.target+' ('+pair.existing+') = '+pair.total+' points';
+    out.append(el('p',note),review);
+    review.onclick=async()=>{
+     if(!current()||button.disabled||select.value!==season||!out.contains(review))return;
+     if(!confirm(note+'. Count these names as one person? This permanently links historical scores. No invitations will be sent.'))return;
+     button.disabled=select.disabled=true;
+     try{
+      const access=await authorize();
+      if(!current()||access.role!=='owner')return;
+      await rpc('owner_confirm_legacy_name',{p_season:season,p_expected:contacts,p_pair:pair});
+     }catch{
+      if(current())out.textContent='Could not verify the link. Check historical scores again before retrying.';
+      return;
+     }finally{button.disabled=select.disabled=false}
+     if(current())button.click();
+    };
+   }
   }catch{out.textContent='Could not load historical standings. Refresh Seasons to retry.'}
   finally{button.disabled=select.disabled=false}
  };

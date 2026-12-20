@@ -101,7 +101,7 @@ with sync_playwright() as tool:
      assert req.post_data_json['p_order']==[r['participant_id'] for r in draft_data['entrants']]
    if key=='admin_draft_communications':
     data=dict(window='Open',as_of='2026-12-19T12:00Z',opens_at='2026-12-18T12:00Z',deadline_at='2026-12-21T12:00Z',
-      people=[dict(participant_name='Tester '+str(i),submitted=i<8,submitted_at='2026-12-19T10:00Z' if i<8 else None,status='accepted' if i<8 else 'uncertain' if i==8 else 'not_queued',expires_at='2026-12-21T13:00Z' if i!=9 else None) for i in range(10)])
+      people=[dict(participant_name='Tester '+str(i),receipt_status='uncertain' if i==0 else 'accepted',submitted=i<8,submitted_at='2026-12-19T10:00Z' if i<8 else None,status='accepted' if i<8 else 'uncertain' if i==8 else 'not_queued',expires_at='2026-12-21T13:00Z' if i!=9 else None) for i in range(10)])
    if key=='admin_communications_summary':
     data=dict(status_counts=dict(pending=2,sent=8,failed=1),interrupted=0,terminal_failures=1)
    if key=='admin_list_confirmation_emails':
@@ -353,6 +353,7 @@ with sync_playwright() as tool:
    comm.get_by_label('Draft season').select_option(s)
    comm.get_by_text('8 of 10 rankings submitted',exact=False).wait_for()
    assert 'Check delivery' in comm.inner_text() and 'Issue invitation' in comm.inner_text()
+   assert 'Sender accepted' in comm.inner_text() and 'Unconfirmed' in comm.inner_text()
    comm.get_by_label('Confirmation week').select_option(g)
    comm.get_by_text('Practice failure',exact=True).wait_for()
    assert 'Stopped' in comm.inner_text() and 'private@example.invalid' not in comm.inner_text()

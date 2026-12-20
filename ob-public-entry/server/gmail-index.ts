@@ -8,5 +8,7 @@ async function verify(token:string){
  if(!audience)throw Error('Missing script identity');
  return (await jwtVerify(token,keys,{issuer:['https://accounts.google.com','accounts.google.com'],audience,algorithms:['RS256'],requiredClaims:['exp','iat','sub']})).payload;
 }
-// Owner verification only. No access to live queue actions in this mode.
-Deno.serve(gmailHandler({verify,probe:true,enabled:false,rpc:createEmailRpc({url:env('SUPABASE_URL'),key:env('SUPABASE_SERVICE_ROLE_KEY')})}));
+// The owner test is complete. No participant queues are enabled.
+// Only configure a reviewed season, activation time and private form URL after approval.
+const draft={enabled:false,season:'',since:'',url:'',receipts:false,invitations:false};
+Deno.serve(gmailHandler({verify,probe:false,enabled:false,weekly:false,draft,rpc:createEmailRpc({url:env('SUPABASE_URL'),key:env('SUPABASE_SERVICE_ROLE_KEY')})}));

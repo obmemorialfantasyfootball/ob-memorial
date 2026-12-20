@@ -28,8 +28,9 @@ export function draftTable(info){
  if(!rows.length){box.append(el('p','No locked qualifiers for this season.'));return box}
  box.append(el('p',info.window+' · Opens '+when(info.opens_at)+' · Deadline '+when(info.deadline_at)+' (Eastern)'));
  const ordered=[...rows].sort((a,b)=>Number(a.submitted)-Number(b.submitted));
- table(box,['Participant','Link expires (ET)','Invitation email','Submitted (ET)','Next step'],ordered.map(r=>{
-  const {mail,link,next}=draftStatus(r,info);return [r.participant_name,link,mail,when(r.submitted_at),next];
+ table(box,['Participant','Link expires (ET)','Invitation email','Submitted (ET)','Confirmation email','Next step'],ordered.map(r=>{
+  const {mail,link,next}=draftStatus(r,info);const receipt=r.submitted?({sending:'Sending',accepted:'Sender accepted',uncertain:'Unconfirmed',failed:'Failed',review:'Review interrupted send'})[r.receipt_status]||'No send recorded':'—';
+  return [r.participant_name,link,mail,when(r.submitted_at),receipt,next];
  }));
  box.append(el('p','A recorded receipt confirms the rankings were saved. Provider acceptance does not confirm inbox delivery.'));
  return box;

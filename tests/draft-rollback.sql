@@ -64,6 +64,15 @@ begin
   raise exception 'Rotated pending invitation';
  exception when others then if sqlerrm<>'Review existing delivery before replacing invitation' then raise;end if;end;
 end $$;
+set local role service_role;
+do $$
+declare s uuid:=current_setting('ob_test.season')::uuid; j jsonb;
+begin
+ if public.ob_claim_draft_invite(repeat('a',64),s,now()+interval '1 hour') is not null then raise exception 'Old invite';end if;
+ j:=public.ob_claim_draft_invite(repeat('a',64),s,now()-interval '1 minute');
+ if j->>'season_id' is distinct from s::text or public.ob_claim_draft_invite(repeat('b',64),s,now()-interval '1 minute') is not null then raise exception 'Invite claim';end if;
+ perform public.finish_postseason_invitation((j->>'delivery_id')::uuid,'uncertain',null);
+end $$;
 rollback to delivery_test;
 set local role service_role;
 do $$
@@ -78,6 +87,17 @@ begin
   if receipt is null or (public.get_private_postseason_form(s,h)->>'confirmation_id')::uuid is distinct from receipt then raise exception 'Missing receipt';end if;
  end loop;
 end $$;
+do $$
+declare s uuid:=current_setting('ob_test.season')::uuid; j jsonb;
+begin
+ if public.ob_claim_draft_receipt(s,now()+interval '1 minute') is not null then raise exception 'Old receipt';end if;
+ for i in 1..10 loop
+  j:=public.ob_claim_draft_receipt(s,now()-interval '1 minute');
+  if j->>'receipt' is null or j->>'email' not like '%@example.invalid' or not public.ob_finish_draft_receipt((j->>'id')::uuid,case when i=1 then 'uncertain' else 'accepted' end) then raise exception 'Missing receipt';end if;
+  if public.ob_finish_draft_receipt((j->>'id')::uuid,'accepted') then raise exception 'Duplicate finish';end if;
+ end loop;
+ if public.ob_claim_draft_receipt(s,now()-interval '1 minute') is not null then raise exception 'Duplicate claim';end if;
+end $$;
 reset role;
 update ob_private.postseason_preference_windows set deadline_at=now()-interval '1 minute',closed_at=now() where season_id=current_setting('ob_test.season')::uuid;
 set local role authenticated;
@@ -85,6 +105,7 @@ do $$
 declare s uuid:=current_setting('ob_test.season')::uuid; j jsonb;
 begin
  j:=public.admin_draft_communications(s);
+ if (select count(*) from jsonb_array_elements(j->'people') x where x->>'receipt_status'='accepted')<>9 or (select count(*) from jsonb_array_elements(j->'people') x where x->>'receipt_status'='uncertain')<>1 then raise exception 'Wrong receipt outcomes';end if;
  if j->>'window' is distinct from 'Closed' or (select count(*) from jsonb_array_elements(j->'people') x where x->>'submitted'='true' and x->>'submitted_at' is not null)<>10
  or j::text ~ 'token_hash|confirmation_id|@|roster_priorities|preferences' then raise exception 'Status mismatch';end if;
  begin

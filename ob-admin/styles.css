@@ -39,3 +39,9 @@
 .pool-list input:disabled+span{color:#576677}
 .pool-list label:has(:checked){background:#e1f1eb}
 .pool-batch [role=status]{font-weight:600}
+.wild-card{margin:16px 0;padding:14px;border:1px solid #c9d5df;border-radius:10px}
+.wild-card h3,.wild-card h4{margin:4px 0}
+.wild-card li{padding:3px 0}
+.wild-card [role=status]{font-weight:600}
+.wild-card .metrics article{padding:12px}
+.wild-card ol{margin:6px 0}

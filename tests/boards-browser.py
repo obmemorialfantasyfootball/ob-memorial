@@ -22,6 +22,10 @@ with sync_playwright() as driver:
   confirmed=[]
   bye_calls=[]
   bye_saved=[]
+  field_calls=[]
+  approved_field=[]
+  field=dict(status='provisional',configured=False,approved=False,teams=[dict(team=t,conference=c,seed=i+1) for c,ts in [('AFC','DEN NE JAX PIT HOU BUF LAC'),('NFC','SEA CHI PHI CAR LAR SF GB')] for i,t in enumerate(ts.split())])
+  fixtures=[dict(away=t.split()[0],home=t.split()[1],kickoff='2026-01-10T21:30:00Z') for t in ['LAR CAR','GB CHI','BUF JAX','SF PHI','LAC NE','HOU PIT']]
   bye_rows=[dict(team=t,position='QB',external_id=str(i),requested='2026-12-19',name='Bye '+t,state='available') for i,t in enumerate(['GB','IND'])]
   pool=[dict(player_id='p'+str(i),team_id='t',team='IND',position='WR',name='Receiver '+str(i),game_id='g',game_date='2026-12-06',state='available' if i else 'existing') for i in range(3)]
   pool.append(dict(player_id=None,team_id='u',team='GB',position='DST',name='Defense',game_id=None,game_date=None,state='available'))
@@ -61,6 +65,13 @@ with sync_playwright() as driver:
     bye_saved.append(True)
     for x in bye_rows:x['state']='existing'
     data=dict(added=2)
+   if key=='owner_playoff_schedule':
+    field_calls.append(req.post_data_json)
+    data=field
+   if key=='owner_approve_playoff_schedule':
+    assert req.post_data_json==dict(p_season='s',p_expected=field)
+    approved_field.append(True)
+    data=dict(games=6,teams=14)
    if key=='owner_pool_options':data=dict(status='ready',rows=pool)
    if key=='owner_add_pool_batch':
     batch=req.post_data_json
@@ -173,6 +184,23 @@ with sync_playwright() as driver:
   page.get_by_text('Ranking window scheduled.',exact=False).wait_for()
   assert plan['scheduled'] and schedule.count()==0 and not errors
   print(width,'Eastern private plan, cancel and schedule passed')
+  wc=page.locator('.wild-card')
+  check=wc.get_by_text('Check playoff field',exact=True)
+  check.click()
+  wc.get_by_text('Projected seeds only.',exact=False).wait_for()
+  assert wc.locator('ol li').count()==14 and wc.locator('button').count()==1
+  field.update(status='ready',configured=True,games=fixtures)
+  check.click()
+  approve=wc.get_by_text('Approve 14 teams and 6 games',exact=True)
+  approve.wait_for()
+  assert wc.locator('ul li').count()==6 and '4:30 PM EST' in wc.inner_text()
+  decisions.extend([False,True])
+  approve.click()
+  assert not approved_field
+  approve.click()
+  wc.get_by_text('14 teams and 6 games approved.',exact=False).wait_for()
+  assert len(approved_field)==1 and not errors and page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  print(width,'projections, Eastern Wild Card review, cancellation and approval passed')
   section=page.locator('.pool-batch')
   section.get_by_text('Load playoff rosters').click()
   section.get_by_label('Playoff team').select_option('IND')

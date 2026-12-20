@@ -483,3 +483,17 @@ Before opening, use the Postseason walkthrough in the administrator portal.
 3. Set an Eastern window that closes before kickoff with time to resolve missing entries. Review all ten addresses and approve the order separately. Do not queue invitations until separately authorized.
 4. At authorized release, verify the dedicated OB_DRAFT_RATE_SECRET and gateway settings before opening. Match sender season and activation timestamp to the queue window. Verify remaining Gmail quota and scheduler, leave weekly mail off, then review delivery status before any retry. Never treat an uncertain send as a confirmed failure.
 5. Confirm ten receipts, close the elapsed window, simulate and review 90 unique picks before approving permanent rosters. Publish separately. Review scoring exceptions each round. Once both Super Bowl teams are known, distribute private prediction links before kickoff. Verify 13 approved games and resolve ties before final publication.
+
+### December 20 • Four-person family draft development
+
+Separate folder ob-family. Only family-practice.html was published to ob-admin-preview (22aae60). HTTP 200 and matching local bytes confirmed. Practice runs locally with no network calls, uses synthetic points and puts the tester first. No family identities are embedded. Family-admin and family participant builds are staged only. No family tables installed. Official contest untouched.
+
+The owner selects four distinct display names in draft order and enters an Eastern deadline. Fixed order each round is provisional. The family contest reads the locked pool and approved game points. It keeps private links, 36 selections and standings separate. Only release after owner review. Equal scores currently share rank. No automatic mail or separate tiebreaker. Check real game coverage for family-only picks and agree on rules and cutoff before enabling. The private link remains valid for checking the board, so replace any disclosed links.
+
+From dev with ESBUILD and CHROMIUM set, run python ob-family/build.py in the form below. Install @electric-sql/pglite locally or set PGLITE to its absolute dist/index.js path.
+
+    python ob-family/build.py /tmp/family
+    node ob-family/test.mjs
+    python ob-family/browser.py /tmp/family
+
+The browser test runs the SQL against local fixture data at 360 and 1366 px. Owner setup, four private submissions, release and reopening passed. Database tests include expired forms, replaced links, invalid rankings, different slot priorities, duplicate protection, private release, scoring and correction. Live database compatibility and the real deployment remain pending.

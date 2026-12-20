@@ -20,6 +20,9 @@ with sync_playwright() as driver:
   clubs={1:'ATL',2:'BUF',3:'CHI',4:'CIN',5:'CLE',6:'DAL',7:'DEN',8:'DET',9:'GB',10:'TEN',11:'IND',12:'KC',13:'LV',14:'LAR'}
   calls=[]
   confirmed=[]
+  bye_calls=[]
+  bye_saved=[]
+  bye_rows=[dict(team=t,position='QB',external_id=str(i),requested='2026-12-19',name='Bye '+t,state='available') for i,t in enumerate(['GB','IND'])]
   pool=[dict(player_id='p'+str(i),team_id='t',team='IND',position='WR',name='Receiver '+str(i),game_id='g',game_date='2026-12-06',state='available' if i else 'existing') for i in range(3)]
   pool.append(dict(player_id=None,team_id='u',team='GB',position='DST',name='Defense',game_id=None,game_date=None,state='available'))
   pool.append(dict(pool[1],player_id='q',name='Quarterback',position='QB'))
@@ -50,6 +53,14 @@ with sync_playwright() as driver:
     assert len(body['p_rows'])==14 and body['p_year']==2026 and all(x['position']=='WR' for x in body['p_rows'])
     confirmed.append(body)
     data=dict(added=14,players=14,defenses=0,assigned=14)
+   if key=='owner_bye_rosters':
+    bye_calls.append(req.post_data_json['p_fetch'])
+    data=dict(status='pending') if len(bye_calls)==1 else dict(status='ready',rows=bye_rows)
+   if key=='owner_add_bye_players':
+    assert req.post_data_json==dict(p_season='s',p_rows=bye_rows)
+    bye_saved.append(True)
+    for x in bye_rows:x['state']='existing'
+    data=dict(added=2)
    if key=='owner_pool_options':data=dict(status='ready',rows=pool)
    if key=='owner_add_pool_batch':
     batch=req.post_data_json
@@ -199,6 +210,17 @@ with sync_playwright() as driver:
   section.get_by_text('14 already in pool',exact=False).wait_for()
   assert len(confirmed)==1 and len(calls)==15 and not errors
   print(width,'14-team retrieval, targeted retry and assignment review passed')
+  section.get_by_text('Check bye teams',exact=True).click()
+  section.get_by_text('First-round byes',exact=False).wait_for(timeout=6000)
+  assert bye_calls==[True,False]
+  section.get_by_text('Select visible',exact=True).click()
+  review.click()
+  section.get_by_text('This creates no game assignments.',exact=False).wait_for()
+  assert not bye_saved
+  section.get_by_text('Approve and add 2 from bye teams',exact=True).click()
+  section.get_by_text('2 already in pool',exact=False).wait_for()
+  assert len(bye_saved)==1 and not errors and page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  print(width,'bye roster pending, review and approval passed')
   page.locator('#content select').first.select_option('')
   assert not section.locator('input').count()
   print(width,'bulk filter, review, edit, add, refresh and season reset passed')

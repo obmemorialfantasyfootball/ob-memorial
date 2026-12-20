@@ -1,3 +1,4 @@
+import {lookupByes} from './bye-rosters.mjs';
 import {fetchPlayoffTeams} from './playoff-fetch.mjs';
 const el=(tag,text='')=>{const node=document.createElement(tag);node.textContent=text;return node};
 const button=(text,click)=>{const b=el('button',text);b.type='button';b.onclick=click;return b};
@@ -17,12 +18,13 @@ export function renderPoolBatch({root,season,rpc,authorize,current,invalidate}){
  section.className='pool-batch';status.setAttribute('role','status');receipt.setAttribute('role','status');
  const load=button('Load playoff rosters',()=>run());
  const fetchAll=button('Fetch all 14 ESPN rosters',()=>run(null,'fresh'));
+ const bye=button('Check bye teams',()=>run(null,'bye'));
  const retry=button('Retry missing teams',()=>run(null,'retry'));retry.hidden=true;
  let cache=new Map(),started=0,pending=0;
- section.append(el('h3','Bulk draft pool selection'),el('p','Fetch the active ESPN players for every approved team or load saved game rosters. Review assignments before adding players.'),fetchAll,retry,load,receipt,status,out);
+ section.append(el('h3','Bulk draft pool selection'),el('p','Fetch the active ESPN players for every approved team or load saved game rosters. Review assignments before adding players.'),fetchAll,retry,load,bye,receipt,status,out);
  root.append(section);
  let generation=0;
- season.addEventListener('change',()=>{generation++;cache=new Map();started=pending=0;retry.hidden=true;fetchAll.disabled=retry.disabled=false;out.replaceChildren();status.textContent=receipt.textContent='';load.disabled=false});
+ season.addEventListener('change',()=>{generation++;cache=new Map();started=pending=0;retry.hidden=true;bye.disabled=fetchAll.disabled=retry.disabled=false;out.replaceChildren();status.textContent=receipt.textContent='';load.disabled=false});
  async function run(batch,mode,year){
   if(!current()||load.disabled)return;
   const s=season.value;
@@ -30,10 +32,26 @@ export function renderPoolBatch({root,season,rpc,authorize,current,invalidate}){
   if(!batch&&pending&&!confirm('Reload rosters and clear '+pending+' selections?'))return;
   pending=0;retry.hidden=true;
   const n=++generation,valid=()=>current()&&n===generation&&s===season.value;
-  fetchAll.disabled=retry.disabled=load.disabled=true;receipt.textContent='';out.replaceChildren();
+  bye.disabled=fetchAll.disabled=retry.disabled=load.disabled=true;receipt.textContent='';out.replaceChildren();
   status.textContent=batch?'Checking and adding selections…':'Checking saved rosters…';
   try{
    const access=await authorize();if(!valid()||access.role!=='owner')return;
+   if(mode==='bye'){
+    if(batch){
+     invalidate();
+     const result=await rpc('owner_add_bye_players',{p_season:s,p_rows:batch});
+     if(!valid())return;
+     if(result.added!==batch.length)throw Error();
+     receipt.textContent='Added '+result.added+' from bye teams. No game assignments created.';
+     season.dispatchEvent(new Event('pool-updated'));
+    }
+    status.textContent='Checking the Wild Card schedule and both ESPN rosters…';
+    const preview=await lookupByes(s,rpc,valid);
+    if(!valid())return;
+    status.textContent=preview.message;
+    if(preview.rows)picker(preview.rows,'bye');
+    return;
+   }
    if(batch){
     invalidate();
     if(mode&&Date.now()-started>600000){status.textContent='ESPN review expired. Fetch fresh rosters before adding.';return}
@@ -64,10 +82,11 @@ export function renderPoolBatch({root,season,rpc,authorize,current,invalidate}){
    }
    picker(data.rows,mode,data.year);
   }catch{
-   if(valid())status.textContent=batch&&!receipt.textContent?'Addition not confirmed. Reload rosters to check the pool before retrying.':'Could not refresh rosters. Try loading again.';
-  }finally{if(valid())fetchAll.disabled=retry.disabled=load.disabled=false}
+   if(valid())status.textContent=mode==='bye'&&batch&&!receipt.textContent?'Addition not confirmed. Check bye teams again to refresh expired or changed rosters.':batch&&!receipt.textContent?'Addition not confirmed. Reload rosters to check the pool before retrying.':'Could not refresh rosters. Try loading again.';
+  }finally{if(valid())bye.disabled=fetchAll.disabled=retry.disabled=load.disabled=false}
  }
  function picker(rows,mode,year){
+  const isBye=mode==='bye';
   const chosen=new Set(),filters=el('div'),work=el('div'),review=el('div'),list=el('div'),count=el('p');
   filters.className='pool-filters';list.className='pool-list';count.setAttribute('role','status');
   function field(label,input){
@@ -78,9 +97,10 @@ export function renderPoolBatch({root,season,rpc,authorize,current,invalidate}){
    for(const v of values)node.add(new Option(v,v));return node;
   }
   const clubs=[...new Set(rows.map(r=>r.team))].sort();
-  const team=select('Playoff team',clubs),pos=select('Pool position',positions),query=field('Find player',el('input'));query.type='search';
+  const team=select('Playoff team',clubs),pos=select('Pool position',isBye?positions.slice(0,-1):positions),query=field('Find player',el('input'));query.type='search';
   const missing=clubs.filter(t=>!rows.some(r=>r.team===t&&r.player_id));
-  if(mode)work.append(el('p','Saved evidence is reused. Proposed assignments are for the next saved game. Active status does not guarantee game participation. Review each team and date.'));
+  if(isBye)work.append(el('p','These teams sit out the Wild Card round. Check eligibility and injuries before adding players. Roster checks expire after ten minutes.'));
+  else if(mode)work.append(el('p','For teams without an opponent, use Check bye teams after approving the six Wild Card games. Saved evidence is reused. Proposed assignments are for the next saved game. Active status does not guarantee game participation. Review each team and date.'));
   else work.append(el('p','Each date is the latest saved game for that player. Check for trades and injuries before adding.'));
   if(!mode&&missing.length)work.append(el('p','No eligible players loaded for '+missing.join(', ')+'. Import game rosters under NFL games first.'));
   let visible=[];
@@ -90,12 +110,14 @@ export function renderPoolBatch({root,season,rpc,authorize,current,invalidate}){
    const batch=rows.filter(r=>chosen.has(r));if(!batch.length)return;
    work.hidden=true;review.hidden=false;
    const back=button('Edit selections',()=>{review.hidden=true;work.hidden=false;next.focus()});
-   const add=button('Add '+batch.length+' to draft pool',()=>{if(!review.hidden&&out.contains(review))run(batch,mode?'cached':null,year)});
+   const add=button('Add '+batch.length+' to draft pool',()=>{if(!review.hidden&&out.contains(review))run(batch,isBye?'bye':mode?'cached':null,year)});
    const items=el('ol');items.className='pool-list';
    for(const r of batch)items.append(el('li',describe(r)));
    const assignments=batch.filter(r=>r.assign);
+   if(isBye)add.textContent='Approve and add '+batch.length+' from bye teams';
    if(assignments.length)add.textContent='Confirm '+assignments.length+' game assignments and add '+batch.length+' to pool';
    review.replaceChildren(el('h3','Review all '+batch.length+' selections'),el('p',breakdown(batch)),
+    ...(isBye?[el('strong','Approve the listed ESPN team memberships for draft eligibility only. This creates no game assignments.')]:[]),
     ...(assignments.length?[el('strong','Confirm these players belong on the listed game rosters. This saves '+assignments.length+' game assignments and updates the player directory.')]:[]),
     el('p','Includes selections from every filter. Existing entries will stay unchanged. This does not lock the pool or send invitations.'),items,back,add);
    back.focus({preventScroll:true});review.scrollIntoView({block:'nearest'});

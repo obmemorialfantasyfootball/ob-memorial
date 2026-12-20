@@ -15,11 +15,19 @@ with sync_playwright() as pw:
   totals=dict(approved_games=12,standings=[dict(participant_name='Practice '+str(i),participant_id=str(uuid.uuid4()),total=100-i,provisional_rank=i) for i in range(1,11)],publishable=False)
   bowl=dict(state='open',game=g,away='BUF',home='DET',kickoff='2097-02-10T23:30:00Z',people=[dict(id=x['participant_id'],name=x['participant_name'],seed=x['provisional_rank'],state='Pending') for x in totals['standings']])
   issued=[];picks=[]
+  v['summary']['header']['competitions']=[dict(id=r['external_game_id'],competitors=[dict(team=dict(id='24',abbreviation='LAC')),dict(team=dict(id='17',abbreviation='NE'))])]
+  core=dict(passing=159,rushing=57,receiving=0)
+  r.update(existing_yardage_count=0,home_score=16,away_score=3)
   calls=[];errors=[];r['scoring_approved']=False
   def route(rt):
    req=rt.request
    if req.url=='https://fixture.invalid/':return rt.fulfill(content_type='text/html',body=Path('testbundle/boards/index.html').read_text())
    key=req.url.split('?')[0].split('/')[-1]
+   if req.url.startswith('https://sports.core.api.espn.com/'):
+    assert 'authorization' not in req.headers and 'apikey' not in req.headers
+    if '/roster/'+player['external_player_id']+'/' not in req.url:return rt.fulfill(status=404,headers={'access-control-allow-origin':'*'})
+    data={'$ref':req.url,'competition':{'$ref':req.url.split('/competitors/')[0]},'splits':dict(id='0',name='game',categories=[dict(name=k,stats=[dict(name=k+'Yards',value=t)]) for k,t in core.items()])}
+    return rt.fulfill(json=data,headers={'access-control-allow-origin':'*'})
    if key=='super-bowl.html':return rt.fulfill(content_type='text/html',body=Path('testbundle/boards/super-bowl.html').read_text())
    if key=='ob-super-bowl':
     b=req.post_data_json
@@ -56,7 +64,12 @@ with sync_playwright() as pw:
    if key in ['admin_approve_postseason_game_points','admin_reopen_postseason_game']:
     assert req.post_data_json['p_expected']==scores
     r['scoring_approved']=key.startswith('admin_approve')
-   if key=='admin_correct_postseason_yardage':
+   if key=='admin_postseason_yardage_review':
+    data=[dict(season_id=s,game_id=g,player_id=pid,passing=75,rushing=57,receiving=0)]
+   if key=='admin_correct_postseason_yardage' and r['existing_yardage_count']:
+    b=req.post_data_json
+    assert b['p_expected']['passing']==75 and b['p_pass']==159 and b['p_rush']==57 and b['p_receive']==0 and '401772978' in b['p_reason']
+   elif key=='admin_correct_postseason_yardage':
     assert req.post_data_json['p_player']==pid and req.post_data_json['p_expected']['passing']==50 and req.post_data_json['p_pass']==75
    rt.fulfill(json=data,headers={'access-control-allow-origin':'*'})
   page.route('**/*',route);page.on('dialog',lambda d:d.accept());page.on('pageerror',lambda e:errors.append(str(e)))
@@ -100,6 +113,8 @@ with sync_playwright() as pw:
   click=lambda text:page.get_by_role('button',name=text,exact=True).click()
   click('Retrieve NFL statistics for review')
   page.get_by_text('LAC 3 at NE 16',exact=True).wait_for()
+  assert page.get_by_text('Open ESPN box score',exact=False).first.get_attribute('href')=='https://www.espn.com/nfl/boxscore/_/gameId/401772978'
+  click('Use 0 · ESPN player report')
   page.get_by_label('Import review reason').fill('Synthetic gamebook review')
   click('Import reviewed scoring')
   assert 'admin_import_reviewed_postseason_scoring' not in calls
@@ -108,6 +123,7 @@ with sync_playwright() as pw:
   manual=page.locator('.yardage-row:has(small) input')
   partial=page.locator('.yardage-row:not(:has(small)) input')
   assert manual.count()>0 and partial.count()>1
+  partial=page.locator('.yardage-row:not(:has(small)):not(:has(.yardage-choice)) input')
   partial.first.fill('17')
   bulk='Verify blanks as zero for players with stats'
   click(bulk)
@@ -146,6 +162,17 @@ with sync_playwright() as pw:
   for label,value in [('Passing','75'),('Receiving','0'),('Rushing','0'),('Source','Test'),('Reason','Practice')]:f.get_by_label(label).fill(value)
   click('Correct player yardage');f.get_by_text('Completed.',exact=False).wait_for()
   assert not errors and 'admin_correct_postseason_yardage' in calls and not any('publish' in k for k in calls)
+  r['existing_yardage_count']=1
+  core['passing']=160
+  click('Retrieve NFL statistics for review')
+  page.get_by_text('Conflict · passing',exact=False).wait_for()
+  assert not page.get_by_text('Approve ESPN correction',exact=True).count()
+  core['passing']=159
+  click('Retrieve NFL statistics for review')
+  click('Approve ESPN correction')
+  page.get_by_text('Correction saved.',exact=False).wait_for()
+  assert calls.count('admin_correct_postseason_yardage')==2
+  print(width,'ESPN suggestion, conflict block and owner correction passed')
   click('Preview final championship for publication')
   page.get_by_text('Approve all 13 games before publishing',exact=False).wait_for()
   totals['approved_games']=13

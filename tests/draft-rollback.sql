@@ -327,6 +327,7 @@ begin
    if jsonb_array_length(j->'players')=0 or exists(select from jsonb_array_elements(j->'players') x join public.nfl_players pl on pl.id=(x->>'player_id')::uuid where (x->>'total')::numeric is distinct from case when pl.position='K' then 0 else 3 end) then raise exception 'Expected three yardage points';end if;
    select (x->>'player_id')::uuid into strict athlete from jsonb_array_elements(j->'players') x join public.nfl_players pl on pl.id=(x->>'player_id')::uuid where (x->>'total')::numeric=3 and pl.position='QB' order by pl.name limit 1;
    old_stats:=public.admin_get_postseason_yardage_record(s,match.id,athlete);
+   if not (public.admin_postseason_yardage_review(s,match.id) @> jsonb_build_array(old_stats)) then raise exception 'Saved stats missing';end if;
    begin
     perform public.admin_correct_postseason_yardage(s,match.id,athlete,old_stats,40,15,10,'fixture','Attempt before reopening');
     raise exception 'Approved game changed without reopening';

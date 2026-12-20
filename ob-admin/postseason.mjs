@@ -1,3 +1,4 @@
+import {scoreLink} from './yardage-check.mjs';
 import {renderSuperBowl} from './super-bowl.mjs';
 import {guide} from './playoff-guide.mjs';
 import {namedPoints} from './playoff-review.mjs';
@@ -20,6 +21,13 @@ export async function renderPostseason({panel,seasons,games,teams,access,rpc,aut
  const make=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
  const select=(label,items)=>{const l=make('label',label),s=make('select');for(const [v,t] of [['','Choose…'],...items]){const o=make('option',t);o.value=v;s.append(o)}l.append(s);panel.append(l);return s};
  const season=select('Season',seasons.map(s=>[s.id,`${s.year} — ${s.name}`]));const game=select('Playoff game (must be approved in backend)',[]);const codes=new Map(teams.map(t=>[t.id,t.abbreviation]));
+ const reference=make('div');panel.append(reference);
+ season.addEventListener('change',()=>reference.replaceChildren());
+ game.addEventListener('change',()=>{
+  reference.replaceChildren();
+  const row=games.find(x=>x.id===game.value&&x.season_id===season.value);
+  if(row?.external_source==='espn'&&typeof row.external_game_id==='string'&&/^\d{1,20}$/.test(row.external_game_id))reference.append(scoreLink(row.external_game_id));
+ });
  if(access.role==='owner')guide(panel);
  if(access.role==='owner')renderRankingPlan({panel,season,rpc,authorize,current,invalidate});
  if(access.role==='owner')renderDraftGroup({panel,season,authorize,rpc,current,invalidate});
@@ -79,7 +87,7 @@ export async function renderPostseason({panel,seasons,games,teams,access,rpc,aut
  renderInvitations({panel,season,access,rpc,authorize,current,invalidate});
  renderDelivery({panel,season,access,rpc,authorize,current,invalidate});
  renderEvents({panel,season,game,games,teams,access,rpc,authorize,current,invalidate,request});
- renderAutoReview({panel,season,game,rpc,authorize,current,renderResult,teams,invalidate,request});
+ renderAutoReview({panel,access,season,game,rpc,authorize,current,renderResult,teams,invalidate,request});
  renderCorrections({panel,season,game,access,rpc,authorize,current,invalidate});
  if(access.role==='owner')renderSuperBowl({panel,season,authorize,rpc,current});
 }

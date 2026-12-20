@@ -21,7 +21,7 @@ const stages=[
  ['Review the draft','Pool setup, invitations and ten ranked submissions are simulated. The window has closed. Simulate the draft and open a roster to check nine picks. Enter a reason and approve the allocation.','Simulate draft for approval','admin_approve_postseason_draft'],
  ['Create the rosters','Save all 90 approved picks as ten permanent practice rosters. Participants cannot see them yet.','Create permanent drafted rosters','admin_materialize_postseason_rosters'],
  ['Release the rosters','Inspect the rosters as participants will see them. Each should have 1 QB, 2 RBs, 3 WRs, 1 TE, 1 kicker and 1 defense.','Publish permanent rosters','admin_publish_postseason_rosters'],
- ['Verify missing yards','The simulated gamebook records 40 passing yards, 15 rushing yards and 10 receiving yards for Sample QB1. Fill the missing rushing value. A blank does not establish zero.'],
+ ['Verify missing yards','The box score is missing rushing yards. The practice gamebook confirms 15. Select “Use 15” to approve the suggested correction.'],
  ['Publish final standings','The remaining games and all ten prediction submissions are simulated. Preview the standings, verify 13 approved games and ten participants, then enter a reason and publish the results. The title remains open.','Preview standings for public update','admin_publish_postseason_standings'],
  ['Confirm the champion','Check the leader and enter a final reason. In the live contest, publishing the championship locks scoring corrections.','Preview final championship for publication','admin_publish_postseason_championship']
 ];
@@ -43,15 +43,16 @@ async function show(index){
  if(index===stages.length){showPlayoffs(actions,board,'standings');return}
  if(index===6){
   const player={player_id:'qb',name:'Sample QB1',team:'ARI'};
-  const read=yardageEditor(actions,{requirements:{required_players:['qb'],roster:[player]},preview:{readyForReview:true,credits:[{}],issues:[{reason:'Verify missing yardage'}],yardage:[{player_id:'qb',passing:40,rushing:null,receiving:10}]},audit:{reconciled:true}});
+  const read=yardageEditor(actions,{practice:true,reviews:new Map([['qb',{suggestions:{rushing:15},conflicts:[]}]]),requirements:{required_players:['qb'],roster:[player]},preview:{readyForReview:true,credits:[{}],issues:[{reason:'Verify missing yardage'}],yardage:[{player_id:'qb',passing:40,rushing:null,receiving:10}]},audit:{reconciled:true}});
   const check=el('button','Check corrected yardage');
   check.onclick=()=>{try{
    const row=read().yardage[0];
-   if(row.rushing!==15)throw Error('Recheck rushing yards in the practice gamebook.');
-   check.remove();warn.textContent='';
+   if(row.rushing!==15)throw Error('Select “Use 15” to replace the incorrect rushing value.');
+   check.remove();warn.textContent='';actions.querySelector('fieldset').disabled=true;actions.querySelector('fieldset [role=status]').textContent='Rushing yards verified.';
    const next=el('button','Continue to publication');next.onclick=()=>show(index+1);
    actions.append(el('p','Correct. 40 ÷ 20 + 15 ÷ 10 + 10 ÷ 10 = 4.5 points. In the portal, preview and approve the corrected game again.'),next);
   }catch(e){warn.textContent=e.message}};
+  actions.querySelector('.yardage-choice button').addEventListener('click',()=>check.click());
   actions.append(check);return;
  }
  const panel=el('div'),seasonId='practice';
@@ -78,4 +79,4 @@ async function show(index){
  }
 }
 $('#restart').onclick=()=>{if(confirm('Restart the practice season?'))show(0)};
-show(0);
+show(location.hash==='#yardage'?6:0);

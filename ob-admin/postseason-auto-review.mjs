@@ -1,3 +1,4 @@
+import {verifyGame,scoreLink,renderChecks} from './yardage-check.mjs';
 import {yardageEditor,namedPoints} from './playoff-review.mjs';
 import {importArgs,saveReviewed} from './postseason-reviewed-import.mjs';
 
@@ -30,7 +31,7 @@ export async function loadReview({request,season,game}){
     throw Error('NFL totals mismatch');
  if(p.complete&&(!a.reconciled||!p.readyForReview||p.issues.length||!p.credits.length||
     p.yardage.some(row=>[row.passing,row.rushing,row.receiving].includes(null))))throw Error('Incomplete scoring evidence');
- return {requirements:r,preview:p,audit:a};
+ return {requirements:r,preview:p,audit:a,header:response.summary.header};
 }
 function displayReview({requirements:r,preview:p,audit:a},render){
  const container=document.createElement('div');
@@ -54,11 +55,21 @@ function displayReview({requirements:r,preview:p,audit:a},render){
  if(r.existing_event_count||r.existing_yardage_count)heading('Existing statistics found. Use correction controls.');
  return container;
 }
-export function renderAutoReview({panel,season,game,rpc,authorize,current,renderResult,teams,invalidate,request}){
+export function renderAutoReview({panel,season,game,rpc,authorize,current,renderResult,teams,invalidate,request,access}){
  const section=document.createElement('section'),heading=document.createElement('h3'),button=document.createElement('button'),out=document.createElement('div');heading.textContent='Automatic NFL scoring review';button.textContent='Retrieve NFL statistics for review';button.type='button';out.setAttribute('role','status');section.append(heading,button,out);panel.append(section);
  let seq=0;const clear=()=>{seq++;out.replaceChildren()};season.addEventListener('change',clear);game.addEventListener('change',clear);
- button.onclick=async()=>{const s=season.value,g=game.value,n=++seq;if(!s||!g){out.textContent='Choose season and game.';return}button.disabled=true;out.textContent='Retrieving read-only scoring preview…';try{await authorize();if(!current()||n!==seq)return;const result=await loadReview({request,season:s,game:g});if(current()&&n===seq){out.replaceChildren();const note=document.createElement('p');note.textContent='Server preview only. Check recipients and unknown yardage before importing.';out.append(note,displayReview(result,renderResult));
- const read=result.requirements.existing_event_count===0&&result.requirements.existing_yardage_count===0?yardageEditor(out,result):null;
+ button.onclick=async()=>{const s=season.value,g=game.value,n=++seq;if(!s||!g){out.textContent='Choose season and game.';return}button.disabled=true;out.textContent='Retrieving read-only scoring preview…';try{await authorize();if(!current()||n!==seq)return;const result=await loadReview({request,season:s,game:g});
+ const valid=()=>current()&&n===seq&&season.value===s&&game.value===g;
+ if(!valid())return;
+ const r=result.requirements;
+ out.replaceChildren(scoreLink(r.external_game_id),document.createTextNode(' · Checking individual ESPN player reports…'));
+ const [verified,saved]=await Promise.all([verifyGame(r,result.header,result.preview.yardage,valid),
+   r.existing_yardage_count?rpc('admin_postseason_yardage_review',{p_season:s,p_game:g}):[]]);
+ if(!Array.isArray(saved)||saved.length!==r.existing_yardage_count||saved.some(x=>x.game_id!==g||x.season_id!==s))throw Error('Saved yardage changed. Retrieve again.');
+ if(valid()){out.replaceChildren(scoreLink(r.external_game_id));
+ const reviews=renderChecks(out,{...result,verified,saved},{owner:access.role==='owner',current:valid,season:s,authorize,invalidate,rpc});const note=document.createElement('p');note.textContent='Server preview only. Check recipients and unknown yardage before importing.';out.append(note);const details=displayReview(result,renderResult);
+ const read=result.requirements.existing_event_count===0&&result.requirements.existing_yardage_count===0?yardageEditor(out,{...result,reviews}):null;
+ out.append(details);
  if(read){const reason=document.createElement('input'),save=document.createElement('button');reason.placeholder='Import review reason';reason.maxLength=1000;reason.setAttribute('aria-label','Import review reason');save.type='button';save.textContent='Import reviewed scoring';out.append(reason,save);save.onclick=async()=>{if(save.disabled||!current()||n!==seq)return;let args;try{args=importArgs({season:s,game:g,result:{...result,preview:read()},teams,reason:reason.value,reviewed:true})}catch(e){note.textContent=e.message;return}if(!confirm('Confirm all player statistics and scoring events were reviewed? Import without approving or publishing?'))return;save.disabled=true;button.disabled=true;try{await authorize();if(!current()||n!==seq)return;invalidate();await saveReviewed(rpc,args);if(current()&&n===seq){out.textContent='Imported. Refreshing game points…';const points=await rpc('admin_preview_postseason_game_points',{p_season:s,p_game:g});if(current()&&n===seq){out.textContent='Imported, not approved. Review game points separately for approval.';out.append(namedPoints(points,result.requirements.roster,teams,renderResult));}}}catch(e){if(current()&&n===seq)out.textContent='Import or refresh not confirmed. Check database before retrying. '+e.message}finally{button.disabled=false}};}
-}}catch(e){if(current()&&n===seq)out.textContent=e.message}finally{button.disabled=false}};
+}}catch(e){if(current()&&n===seq){const link=out.querySelector('a');out.replaceChildren();if(link)out.append(link);out.append(document.createTextNode(' '+e.message))}}finally{button.disabled=false}};
 }

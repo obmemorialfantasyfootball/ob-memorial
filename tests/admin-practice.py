@@ -43,8 +43,8 @@ with sync_playwright() as pw:
   assert page.locator('details').count()==10 and page.locator('tbody tr').count()==90
   click('Publish permanent rosters')
   page.fill('input[type=number]','0');click('Check corrected yardage')
-  assert 'Recheck' in page.locator('#warning').inner_text()
-  page.fill('input[type=number]','15');click('Check corrected yardage')
+  assert 'Use 15' in page.locator('#warning').inner_text()
+  click('Use 15 · Practice gamebook')
   assert '4.5 points' in page.locator('#actions').inner_text()
   click('Continue to publication')
   review('Preview standings for public update','Publish standings and game results')
@@ -53,6 +53,10 @@ with sync_playwright() as pw:
   assert page.locator('tbody tr').count()==10
   click('Start over')
   assert page.locator('select').input_value()=='' and not errors and not unexpected,(errors,unexpected)
+  page.goto('about:blank');page.goto(url+'#yardage')
+  assert 'Step 7' in page.locator('#step').inner_text()
+  click('Use 15 · Practice gamebook')
+  assert '4.5 points' in page.locator('#actions').inner_text() and not errors and not unexpected
   print(width,'9 stages, guards, champion, reset, zero external requests passed')
   page.close()
  browser.close()

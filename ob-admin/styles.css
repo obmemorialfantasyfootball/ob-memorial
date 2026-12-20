@@ -71,3 +71,10 @@
 .playoff-guide button{margin:0;padding:8px 12px}
 .playoff-guide a{color:#154e78}
 #content [tabindex="-1"]:focus{outline:3px solid #bf821a;outline-offset:3px}
+.yardage-alert{border-left:4px solid #b26b14;padding:12px;background:#fff6e3;margin:12px 0;overflow-wrap:anywhere}
+.yardage-alert p{margin:6px 0}
+.yardage-choice button,.yardage-alert button{margin:5px 0;max-width:100%;background:#14523f;color:white;white-space:normal;min-height:44px}
+.yardage-fields>div{min-width:0}
+.yardage-choice button{width:100%;padding:8px 4px}
+.yardage-check input:placeholder-shown{border:2px solid #a25c0e;background:#fff7e9}
+@media(max-width:550px){.yardage-fields:has(.yardage-choice){grid-template-columns:1fr}}

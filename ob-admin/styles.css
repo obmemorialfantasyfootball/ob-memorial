@@ -21,3 +21,8 @@
 .matchup-teams input[type=checkbox]{display:inline-block;width:18px;height:18px;vertical-align:middle}
 .matchup-teams label{overflow-wrap:anywhere}
 .matchup button:disabled{opacity:.55;cursor:default}
+.nfl-refresh{background:#f3f6fa;border-left:4px solid #b88624;padding:14px 18px;margin:16px 0}
+.nfl-refresh h2{font-size:1.15rem;margin:0}
+.nfl-refresh [role=alert]{color:#8d2c19;font-weight:600}
+.nfl-refresh summary{cursor:pointer;padding:8px 0}
+.nfl-refresh button{margin:10px 0 0}

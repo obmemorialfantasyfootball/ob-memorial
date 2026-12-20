@@ -1,16 +1,18 @@
+import {cachedPreview} from './preview-cache.mjs';
 import {loadTeam} from './team-lookup.mjs';
 const when=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
 export function matchupPanel({panel,rpc,authorize,current}){
  const el=(tag,text='')=>{const e=document.createElement(tag);e.textContent=text;return e};
  const root=el('section'),menu=el('select'),label=el('label','Upcoming Sunday matchup'),refresh=el('button','Refresh matchups'),load=el('button','Find both rosters'),msg=el('p'),list=el('div');
+ const fresh=el('button','Fetch latest rosters');
  root.className='schedule-panel matchup';msg.setAttribute('role','status');label.append(menu);
- root.append(el('h2','Game roster review'),el('p','Review both teams before adding players to the weekly sheet. ESPN’s active roster does not guarantee game-day availability.'),label,refresh,load,msg,list);
+ root.append(el('h2','Game roster review'),el('p','Review both teams before adding players to the weekly sheet. ESPN’s active roster does not guarantee game-day availability.'),label,refresh,load,fresh,msg,list);
  panel.append(root);
  let games=[],busy=false;
  function lock(value){
-  busy=value;refresh.disabled=value;menu.disabled=value||!games.length;load.disabled=value||!menu.value;
+  busy=value;refresh.disabled=value;menu.disabled=value||!games.length;fresh.disabled=load.disabled=value||!menu.value;
  }
- function clear(){list.replaceChildren();msg.textContent='';load.disabled=!menu.value}
+ function clear(){list.replaceChildren();msg.textContent='';fresh.disabled=load.disabled=!menu.value}
  menu.onchange=clear;
  async function update(){
   if(busy)return;
@@ -29,7 +31,7 @@ export function matchupPanel({panel,rpc,authorize,current}){
   finally{lock(false)}
  }
  refresh.onclick=update;
- load.onclick=async()=>{
+ fresh.onclick=load.onclick=async event=>{
   const g=games.find(x=>x.id===menu.value);
   if(!g||busy)return;
   lock(true);list.replaceChildren();msg.textContent='Checking '+g.away+' and '+g.home+'…';
@@ -37,11 +39,13 @@ export function matchupPanel({panel,rpc,authorize,current}){
    await authorize();if(!current())return;
    if(Date.parse(g.kickoff)<=Date.now())throw Error('Kickoff has passed. Refresh matchups.');
    const teams=[g.away,g.home];
-   for(const club of teams){
+   const cache=event.target===fresh?null:await cachedPreview(rpc,'roster:'+g.id,g);
+   if(!current())return;
+   if(!cache)for(const club of teams){
     if(await rpc('admin_consume_nfl_retrieval_limit',{})!==true)throw Error('Lookup limit reached. Try again in ten minutes.');
     if(!current())return;
    }
-   const rosters=await Promise.all(teams.map(t=>loadTeam(t)));
+   const rosters=cache?.data.rosters??await Promise.all(teams.map(t=>loadTeam(t)));
    if(!current())return;
    if(rosters.some(r=>r.year!==g.year))throw Error('The ESPN season does not match this game. Check the schedule.');
    const players=rosters.flatMap((r,i)=>r.players.map(p=>({...p,club:teams[i]})));
@@ -70,7 +74,7 @@ export function matchupPanel({panel,rpc,authorize,current}){
     for(const btn of [all,none])btn.onclick=()=>{for(const c of choices)if(c.p.club===club)c.box.checked=btn===all;count()};
     field.onchange=count;fields.append(field);
    }
-   msg.textContent=players.length+' found · '+saved+' already saved · '+conflicts+' need review';
+   msg.textContent=(cache?.stamp||'')+players.length+' found · '+saved+' already saved · '+conflicts+' need review';
    list.append(fields,save,summary);summary.setAttribute('role','status');
    lock(false);count();
    save.onclick=async()=>{

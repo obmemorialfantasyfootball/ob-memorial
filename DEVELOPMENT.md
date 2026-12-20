@@ -169,3 +169,12 @@ Deployed the OB migration and ran tests/weekly-continuity.sql with transactional
 Dashboard → Game roster review loads upcoming Sunday matchups from OB. Find both rosters uses the existing bounded ESPN lookup and counts each team against the retrieval limit. Review selections before saving. Active roster status does not establish game participation. The existing single-team tool remains available.
 
 The new admin-only transaction checks the expected season, game time, teams and player identities before committing directory and roster additions together. Synthetic rollback covered both clubs, repeat import, stale kickoff and a late conflict without partial writes. The OB lookup returned IND at TEN with the original three assignments. Mocked browser checks at 360 and 1366 pixels covered locked existing players, cross-team duplicates, a season mismatch and a reviewed batch. Real assignments and the public site were unchanged.
+
+## Scheduled Sunday previews
+
+OB cron checks every five minutes for one due upcoming Sunday schedule or one saved matchup. Refresh successful previews after six hours and retry failures after one hour. Server dispatch uses a two-minute single-use job credential and a fixed Supabase destination. The handler validates the job before fetching fixed ESPN endpoints and stores only preview data. The worker does not import games, assign players, open contests, send mail or publish scores.
+
+Live dispatch returned 12 eligible Dec 20 games and 16 IND plus 17 TEN players. Both worker calls returned 204. Immediate repeat idle. Saved game and three assignments unchanged. The dashboard uses fresh results, offers manual refresh and shows schedule conflicts. A rollback check simulated a missing game and a roster error. Replayed actual data through mocked browser calls at 360 and 1366 pixels with zero provider calls or import requests. All 77 local suites and edge checks passed. Preview commit 1abc4b5.
+
+For deployment of ob-nfl-previews bundle the index with ob-admin espn, schedule, teams, players, espn-roster and load-team modules. The dashboard deployment uses tests/build-portal.py with admin and results output paths. The preview browser fixture is a JSON object with game from admin_upcoming_matchups and schedule and roster from admin_nfl_preview, supplied through PREVIEW_FILE. No private exports committed.
+Verified first scheduled dispatch check succeeded at 00:05 UTC. All seven deployed worker files matched the local package.

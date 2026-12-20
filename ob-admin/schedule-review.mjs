@@ -1,3 +1,4 @@
+import {cachedPreview} from './preview-cache.mjs';
 import {retrieveScoreboard} from './espn.mjs';
 import {normalizeSchedule} from './schedule.mjs';
 import {importSchedule} from './import.mjs';
@@ -21,17 +22,21 @@ export function schedulePanel({panel,current,authorize,request,rpc,renderResult}
  sunday.setUTCDate(sunday.getUTCDate()+(7-sunday.getUTCDay())%7);
  date.value=sunday.toISOString().slice(0,10);
  label.append(date);
- form.append(make('h2','NFL schedule'),label,load,out,review);panel.append(form);
+ const fresh=make('button','Fetch latest schedule');
+ fresh.type='submit';
+ form.append(make('h2','NFL schedule'),label,load,fresh,out,review);panel.append(form);
  let revision=0;
  date.oninput=()=>{revision++;out.textContent='';review.replaceChildren()};
  form.onsubmit=async e=>{
    e.preventDefault();if(load.disabled)return;
    const selected=date.value,rev=++revision,valid=()=>current()&&rev===revision&&selected===date.value;
-   review.replaceChildren();load.disabled=true;out.textContent='Looking up games on ESPN…';
+   review.replaceChildren();fresh.disabled=load.disabled=true;out.textContent='Looking up games on ESPN…';
    try{
      await authorize();if(!valid())return;
+     const cache=e.submitter===fresh?null:await cachedPreview(rpc,'schedule:'+selected);
+     if(!valid())return;
      const [response,seasons]=await Promise.all([
-       request('/functions/v1/ob-nfl-schedule',{method:'POST',body:JSON.stringify({date:selected}),redirect:'error',signal:AbortSignal.timeout(24000)}),
+       cache?.data??request('/functions/v1/ob-nfl-schedule',{method:'POST',body:JSON.stringify({date:selected}),redirect:'error',signal:AbortSignal.timeout(24000)}),
        request('/rest/v1/seasons?select=id,year,name,status&limit=100')
      ]);
      if(!valid())return;
@@ -45,7 +50,7 @@ export function schedulePanel({panel,current,authorize,request,rpc,renderResult}
      }
      const rows=checkedSchedule(source,selected);
      if(!rows.length){out.textContent='No games found for this date.';return}
-     out.textContent=rows.length+' games found. Review kickoff times before importing.';
+     out.textContent=(cache?.stamp||'')+rows.length+' games found. Review kickoff times before importing.';
      const kickoff=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit',timeZoneName:'short'});
      review.append(renderResult(rows.map(g=>({matchup:g.away+' at '+g.home,kickoff:kickoff.format(new Date(g.kickoff_at)),weekly_eligible:g.eligible?'Yes':'No'}))));
      const eligible=seasons.filter(s=>['active','draft'].includes(s.status)&&selected>=s.year+'-08-01'&&selected<(s.year+1)+'-03-01');
@@ -59,7 +64,7 @@ export function schedulePanel({panel,current,authorize,request,rpc,renderResult}
      save.onclick=async()=>{
        const dest=eligible.find(s=>s.id===season.value);
        if(!valid()||!dest||save.disabled||!confirm('Import all '+rows.length+' games on '+selected+' into '+dest.name+'? Existing conflicts will be preserved.'))return;
-       save.disabled=season.disabled=date.disabled=load.disabled=true;
+       save.disabled=season.disabled=date.disabled=fresh.disabled=load.disabled=true;
        try{
          await authorize();if(!valid())return;
          const result=await importSchedule({rows,season:dest.id,enabled:true,rpc:async(name,args)=>({data:await rpc(name,args)})});
@@ -69,9 +74,9 @@ export function schedulePanel({panel,current,authorize,request,rpc,renderResult}
            if(result.conflicts)review.append(renderResult(result.games.filter(g=>g.status==='conflict')));
          }
        }catch{if(valid()){out.textContent='Import not confirmed. Check NFL games before retrying.';review.replaceChildren()}}
-       finally{date.disabled=load.disabled=false}
+       finally{date.disabled=fresh.disabled=load.disabled=false}
      };
    }catch(err){if(valid())out.textContent=err.message.includes('429')?'Retrieval limit reached. Try again later.':'Could not retrieve games. '+err.message}
-   finally{load.disabled=false}
+   finally{fresh.disabled=load.disabled=false}
  };
 }

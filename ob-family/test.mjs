@@ -7,6 +7,7 @@ if(process.env.BRIDGE){
  const {createInterface}=await import("node:readline");console.log(s);
  for await(const line of createInterface({input:process.stdin})){
  const {kind,data}=JSON.parse(line);assert.equal(data.s,s);
+ if(data.op==='publish')await db.exec("insert into public.nfl_games values(gen_random_uuid(),'scheduled',null,null,now()+interval '1 day')");
  console.log(JSON.stringify(kind==="ob_family_owner"?await owner(data.op,data.args):await form(data.secret,data.entry)));
  }
  await db.close();process.exit(0);
@@ -56,4 +57,33 @@ await db.exec("delete from ob_private.postseason_game_results where points->'pla
 assert.equal(await combined(),12.35);
 console.log('Passed: expired deadline, different position orders, defense scoring and correction');
 console.log('Passed: owner access, private links, replacement, duplicate protection, 36 unique selections, private release and scoring');
+// Simulated approved Super Bowl. All four start tied.
+await db.exec("delete from ob_private.postseason_game_results");
+const game=globalThis.crypto.randomUUID();
+const predict=(i,total,margin)=>form(secrets[i],{prediction:{game,total,margin}});
+assert.equal((await predict(0,50,2)).bowl,undefined);
+await db.query("insert into public.nfl_games values($1,'scheduled',null,null,now()+interval '1 day')",[game]);
+await assert.rejects(predict(0,2,5));
+await assert.rejects(form(secrets[0],{prediction:{game:'old',total:50,margin:2}}));
+assert.equal((await predict(0,50,8)).bowl.state,'saved');
+assert.equal((await predict(0,51,3)).bowl.state,'saved');
+assert.equal((await predict(1,52,4)).bowl.state,'saved');
+assert.equal((await predict(2,51,10)).bowl.state,'saved');
+assert.equal((await owner()).predicted.length,3);
+assert.equal((await form(secrets[3])).bowl.state,'open');
+await db.exec("update public.nfl_games set kickoff=now()-interval '1 minute'");
+assert.equal((await predict(3,51,3)).bowl.state,'closed');
+await db.exec("update public.nfl_games set status='final',home_score=27,away_score=24");
+await db.exec("insert into ob_private.postseason_game_results select '"+s+"','{}',gen_random_uuid() from generate_series(1,12)");
+const ranks=async()=> (await form(secrets[0])).board;
+assert.equal((await ranks())[0].finished,false);
+await db.query("insert into ob_private.postseason_game_results values($1,'{}',$2)",[s,game]);
+assert.deepEqual((await ranks()).map(x=>x.slot),[3,2,1,4]);
+assert.equal((await ranks())[0].finished,true);
+await db.exec("update public.nfl_games set home_score=28,away_score=22");
+assert.deepEqual((await ranks()).map(x=>x.slot),[1,3,2,4]);
+await db.exec("update public.nfl_games set home_score=27,away_score=24;update ob_private.family_entry set sb_margin=2 where slot=1");
+assert.deepEqual((await ranks()).map(x=>x.slot),[3,1,2,4]);
+assert(!JSON.stringify(await ranks()).includes('sb_margin'));
+console.log('All tiebreakers, missing guess, final game gate, locked prediction, invalid and late guesses passed');
 await db.close();

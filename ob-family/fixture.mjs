@@ -11,9 +11,13 @@ create table public.nfl_teams(id uuid primary key, abbreviation text);
 create table public.nfl_players(id uuid primary key,name text);
 create table ob_private.postseason_pool_locks(season_id uuid);
 create table ob_private.postseason_pool(season_id uuid,id uuid,team_id uuid,player_id uuid,position text);
-create table ob_private.postseason_game_results(season_id uuid,points jsonb);
+create table ob_private.postseason_game_results(season_id uuid,points jsonb,game_id uuid);
+create table public.nfl_games(id uuid primary key,status text,home_score integer,away_score integer,kickoff timestamptz);
+create function ob_private.sb_match(s uuid) returns table(game uuid,home text,away text,kickoff timestamptz,open boolean)
+language sql as 'select id,''IND'',''DET'',kickoff,status=''scheduled'' and kickoff>clock_timestamp() from public.nfl_games';
 `);
 await db.exec(readFileSync('ob-family/family.sql','utf8'));
+await db.exec(readFileSync('ob-family/finals.sql','utf8'));
 const s=randomUUID(),t=randomUUID(),order=['A','B','C','D'],deadline=new Date(Date.now()+86400000).toISOString(),secrets=order.map((_,i)=>String(i+1).repeat(64));
 const owner=(op='review',args={})=>sql('select public.ob_family_owner($1,$2,$3) v',[s,op,JSON.stringify(args)]);
 const form=(secret,entry=null)=>sql('select public.ob_family_form($1,$2,$3) v',[s,secret,entry&&JSON.stringify(entry)]);

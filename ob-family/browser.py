@@ -57,6 +57,18 @@ with sync_playwright() as tool:
    admin.get_by_text('published ·',exact=False).first.wait_for()
    p=visit(links[0]);p.locator('#familyBoard details').first.wait_for()
    assert p.locator('#familyBoard details p').count()==36 and not errors,errors
+   p.get_by_label('Combined score').fill('51')
+   p.get_by_label('Winning margin').fill('52')
+   p.get_by_text('Save prediction',exact=True).click()
+   p.get_by_text('The margin cannot exceed the total.').wait_for()
+   p.get_by_label('Winning margin').fill('3')
+   p.get_by_text('Save prediction',exact=True).click()
+   p.get_by_text('Prediction saved.').wait_for()
+   again=visit(links[0]);again.get_by_text('Prediction saved.').wait_for()
+   assert again.get_by_label('Combined score').count()==0
+   click('Review family draft')
+   admin.get_by_text('1 of 4 predictions received',exact=False).wait_for()
+   assert not errors,errors
    ctx.close();proc.stdin.close()
-   print(width,'offline practice, four private submissions, owner review, family-only release and receipt reopen passed')
+   print(width,'offline practice, four private submissions, owner review, family-only release and prediction validation, save, reopen and count passed')
  browser.close()

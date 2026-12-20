@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gEsylYJnmsmCV9GYlHLdUaOSpQmAHaFQsjqFU6MSKU8='; style-src 'unsafe-inline'; connect-src https://tzjxlyllodwhuypzmmfa.supabase.co; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Super Bowl predictions · OB Memorial</title>
+<style>*{box-sizing:border-box}
+:root{--navy:#102941;--gold:#ffca73;--line:#d3dce2}
+body{margin:0;background:#f2f4f6;color:var(--navy);font:16px/1.5 system-ui,sans-serif}
+header{background:#0e2439;color:white}
+.bar,main{width:min(920px,92%);margin:auto}
+.bar,.brand,nav,.hero{display:flex;align-items:center}
+.bar,.hero{justify-content:space-between}
+.brand{gap:12px;font-size:19px;font-weight:800;line-height:1.2}
+.brand b{border:2px solid var(--gold);border-radius:50%;color:var(--gold);padding:8px 5px;font:bold italic 21px Georgia}
+.brand small,.eyebrow{text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:700;display:block;color:var(--gold);margin-top:3px}
+nav{gap:22px}
+nav a{color:#d9e4ec;text-decoration:none;padding:25px 3px 21px;border-bottom:4px solid transparent;font-weight:650}
+nav a:hover,nav a[aria-current]{color:var(--gold);border-color:currentColor}
+main{padding:32px 0 80px}
+.hero{position:relative;background:linear-gradient(110deg,#142f49,#204768);border-radius:18px;padding:32px 38px;color:white;overflow:hidden}
+.hero div{max-width:480px;z-index:1}
+.hero svg{width:29%;flex:none}
+h1,h2,p{margin:0}
+h1{font:700 clamp(30px,5vw,46px)/1.12 Georgia,serif;margin:10px 0}
+.hero p{color:#e2ecf5}
+.card,#lists section{margin-top:20px;padding:clamp(18px,4vw,34px);border:1px solid #dde3e8;background:white;border-radius:16px;box-shadow:0 4px 14px #11283c06;scroll-margin-top:90px}
+.card p,.card label,select,.card button,dt{margin-top:12px}
+.card p:first-child,.filters label{margin-top:0}
+.card p:empty{display:none}
+label,legend,dt{font-weight:700}label{display:block}
+select,input,button{font:inherit;color:inherit;min-height:46px;padding:10px 12px;border:1px solid #acbccb;border-radius:8px;background:white;max-width:100%}
+select,input:not([type=checkbox]){display:block;width:100%;margin-top:6px;text-overflow:ellipsis}
+button{cursor:pointer;background:var(--navy);color:white;border-color:transparent;font-weight:700;padding-inline:22px}
+button:hover:enabled{filter:brightness(1.18)}
+button:disabled,select:disabled{opacity:.6;cursor:default}
+#practice,#practiceDraft{background:var(--gold);color:#12273b;margin:16px 0 8px}
+#back,#finish{background:white;color:var(--navy);border-color:var(--line);margin-right:10px}
+#status,#message,#intro,.notice,#progress{color:#465d72;overflow-wrap:anywhere}
+#progress{font-weight:700;margin:12px 0}
+.filters,#groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+fieldset{min-width:0;border:0;margin:0;padding:0}
+#bonus{background:#fff6e5;padding:16px;border-radius:10px;margin:20px 0 8px}#bonus label{margin:0}
+#confirmation,dd{overflow-wrap:anywhere}dd{margin:0}
+#board{margin-top:18px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:12px 7px;border-bottom:1px solid var(--line)}
+th:nth-child(2){text-align:left;overflow-wrap:anywhere}
+thead{background:var(--navy);color:white}tbody tr.leader{background:#fff5df}td:last-child{font-weight:bold}
+#jump{position:sticky;top:0;background:#f2f4f6;padding:10px 0;z-index:2}
+#jump label{display:flex;align-items:center;gap:14px;white-space:nowrap}
+#position{width:min(280px,72%);margin:0}
+ol{padding-left:2em}li{margin:9px 0}li::marker{font-weight:700}
+#lists select{display:inline-block;width:calc(100% - 54px);margin:0}
+li button{width:46px;margin-left:8px;padding:0;vertical-align:middle}
+input[type=checkbox]{min-height:0;width:20px;height:20px;vertical-align:middle}
+:focus-visible{outline:3px solid #bf7812;outline-offset:3px}
+[hidden]{display:none!important}
+@media(max-width:640px){
+ .bar{flex-direction:column;padding-top:15px}
+ nav{justify-content:space-evenly;width:100%;gap:6px;font-size:14px}nav a{padding:15px 0 10px}
+ main{padding-top:16px}.hero{padding:20px}.hero svg{position:absolute;right:-5px;top:0;width:84px}
+ .hero p{font-size:15px}.eyebrow{letter-spacing:1px;font-size:10px}
+ .card,#lists section{margin-top:14px}
+ #groups,.filters{grid-template-columns:1fr}
+ button{width:100%}
+ #board{margin-inline:-12px}th,td{padding:10px 3px;font-size:13px}
+}
+@media print{
+ body{background:white;color:black;font-size:10pt}
+ body:has(#receipt:not([hidden])) main>:not(#receipt),header,button{display:none!important}
+ main,#receipt{width:100%;padding:0;border:0;box-shadow:none;margin:0}
+ #accepted dl{display:grid;grid-template-columns:32% 68%;gap:4px}
+ dt,dd{margin:0}
+}
+body[data-page=draft] #actions,body[data-page=draft] #lists section{scroll-margin-top:88px}
+#draftReview{overflow-wrap:anywhere;margin-bottom:18px}
+#draftReview details{border-bottom:1px solid var(--line)}
+#draftReview summary{padding:12px 0;font-weight:650;cursor:pointer}
+#draftFeedback:empty{display:none}
+#draftFeedback{padding:12px;background:#fff6e5;border-radius:8px}
+body[data-page=draft] #confirmation{display:block;background:#eef3f7;padding:14px;border-radius:10px;font-variant-numeric:tabular-nums}
+.stages{display:grid;grid-template-columns:1fr 1fr;background:#edf2f6;padding:4px;border-radius:12px;margin-bottom:18px}
+.stages button{padding:9px 3px;margin:0;font-size:15px}
+.stages button[aria-pressed=false]{background:transparent;color:var(--navy)}
+#board.playoffs{margin-inline:0;overflow-wrap:anywhere}
+.playoffs h2{font-size:20px;margin:20px 0 10px}
+.playoffs details{border-bottom:1px solid var(--line)}
+.playoffs summary{font-weight:700;padding:14px 4px;cursor:pointer}
+.playoffs summary:hover{background:#edf2f6}
+.playoffs .winner{padding:18px 22px;border-radius:12px;background:var(--navy);color:white;border-left:5px solid var(--gold)}
+.winner strong{color:var(--gold);font-size:13px;text-transform:uppercase;letter-spacing:1px}
+.winner h2{margin:4px 0;font-size:26px}
+#refreshPlayoffs{margin-top:20px}
+body[data-page=draft] #jump{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;border-bottom:1px solid var(--line)}
+#jump #position{width:100%;padding-inline:8px}
+#jump button,#finder button{margin:0;width:auto;padding-inline:12px}
+#findPlayer{background:var(--gold);color:var(--navy)}
+#undoMove,#finder .close,#finder .secondary{background:white;color:var(--navy);border-color:var(--line)}
+#moveNotice{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#lists li.moved select{border:2px solid #a36405;background:#fff6e3}
+#lists h2+p{font-size:15px;margin:6px 0;color:#405873}
+#finder{color:var(--navy);padding:20px;border:0;border-radius:18px;width:min(500px,95vw);max-height:90dvh;overflow:auto}
+#finder::backdrop{background:#0a2038a8}
+#finder>div:first-child,#finder .matches>button{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#finder [role=status]{margin:12px 0;font-size:15px}
+#finder .matches{max-height:45dvh;overflow:auto;overscroll-behavior:contain}
+#finder .matches>button{width:100%;text-align:left;padding:12px 4px;color:var(--navy);border-radius:0;background:white;border-top:1px solid var(--line)}
+#finder .matches>button:hover{background:#f3f6fa}
+#finder strong{white-space:nowrap;font-size:14px;background:#edf3f8;border-radius:6px;padding:4px}
+#finder form{display:flex;flex-wrap:wrap;gap:10px}
+#finder form label{width:100%}
+@media(max-width:380px){#jump button{font-size:14px;padding-inline:8px}#finder{padding:14px}}
+</style>
+<style>main{max-width:600px;padding:24px 0}.bar{padding:18px 0}label{display:block}form button{width:100%}h1{font-size:clamp(26px,5vw,34px)}#status{font-weight:650}</style></head>
+<body><header><div class="bar"><div class="brand"><b>OB</b> Memorial Fantasy Football</div></div></header>
+<main><p class="eyebrow">Postseason tiebreaker</p><h1>Super Bowl predictions</h1>
+<section class="card"><h2 id="game"></h2><p id="status" role="status">Checking your private link…</p>
+<form hidden autocomplete="off">
+<p>Include overtime. A 27–24 final would mean 51 total points and a 3-point margin.</p>
+<label>Combined points for both teams<input required type="number" min="1" max="1998" inputmode="numeric" name="total"></label>
+<label>Winning margin in points<input required type="number" min="1" max="999" inputmode="numeric" name="margin"></label>
+<p>Your picks are final once submitted. Keep your link private.</p>
+<button>Submit predictions</button></form></section>
+<section class="card"><h2>How ties are decided</h2><p>Predictions add no fantasy points. For equal final scores, the closest combined total wins. If still tied, the closest winning margin wins, regardless of the winning team. Higher regular-season placement breaks any remaining tie.</p>
+<p>A submitted prediction beats a missing one in a tie.</p></section></main>
+<script>(()=>{var u=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;function s(o){let e=new URLSearchParams(o.replace(/^#/,"")),t=e.get("season"),n=e.get("token");if([...e].length!==2||!u.test(t??"")||!/^[0-9a-f]{64}$/.test(n??""))throw Error("A valid private invitation is required.");return{season:t,token:n}}var r=document.querySelector("form"),i=document.querySelector("#status"),a=r.querySelector("button"),d=location.hash;history.replaceState(null,"",location.pathname);async function c(o={}){a.disabled=!0;try{let e=await fetch("https://tzjxlyllodwhuypzmmfa.supabase.co/functions/v1/ob-super-bowl",{method:"POST",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({...s(d),...o}),signal:AbortSignal.timeout(15e3)});if(!e.ok)throw Error();let t=await e.json();if(t.status==="open"){document.querySelector("#game").textContent=t.away+" vs. "+t.home,i.textContent="Submit before kickoff on "+new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"long",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(new Date(t.kickoff))+".",r.hidden=!1,a.disabled=!1;return}let n={saved:"Predictions saved. You’re all set.",submitted:"Your predictions are already on file. No changes were made.",closed:"Predictions are closed."}[t.status];if(!n)throw Error();r.reset(),r.hidden=!0,i.textContent=n}catch{r.hidden=!0,i.textContent="Unable to confirm your status. Reopen your original private link or contact the organizer."}}r.onsubmit=o=>{if(o.preventDefault(),a.disabled)return;let e=r.elements.total.valueAsNumber,t=r.elements.margin.valueAsNumber;if(t>e){i.textContent="The winning margin cannot exceed the combined score.";return}confirm("Lock in "+e+" total points and a "+t+"-point margin? This is final.")&&c({total:e,margin:t})};c();})();</script></body></html>

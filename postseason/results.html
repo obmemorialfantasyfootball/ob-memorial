@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-h5xlTnTTJY1FwlGSZCpj4LdF1hE8s1LNqrk4fYWcVqY='; style-src 'unsafe-inline'; connect-src https://tzjxlyllodwhuypzmmfa.supabase.co">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Results · OB Memorial Fantasy Football</title>
+<style>*{box-sizing:border-box}
+:root{--navy:#102941;--gold:#ffca73;--line:#d3dce2}
+body{margin:0;background:#f2f4f6;color:var(--navy);font:16px/1.5 system-ui,sans-serif}
+header{background:#0e2439;color:white}
+.bar,main{width:min(920px,92%);margin:auto}
+.bar,.brand,nav,.hero{display:flex;align-items:center}
+.bar,.hero{justify-content:space-between}
+.brand{gap:12px;font-size:19px;font-weight:800;line-height:1.2}
+.brand b{border:2px solid var(--gold);border-radius:50%;color:var(--gold);padding:8px 5px;font:bold italic 21px Georgia}
+.brand small,.eyebrow{text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:700;display:block;color:var(--gold);margin-top:3px}
+nav{gap:22px}
+nav a{color:#d9e4ec;text-decoration:none;padding:25px 3px 21px;border-bottom:4px solid transparent;font-weight:650}
+nav a:hover,nav a[aria-current]{color:var(--gold);border-color:currentColor}
+main{padding:32px 0 80px}
+.hero{position:relative;background:linear-gradient(110deg,#142f49,#204768);border-radius:18px;padding:32px 38px;color:white;overflow:hidden}
+.hero div{max-width:480px;z-index:1}
+.hero svg{width:29%;flex:none}
+h1,h2,p{margin:0}
+h1{font:700 clamp(30px,5vw,46px)/1.12 Georgia,serif;margin:10px 0}
+.hero p{color:#e2ecf5}
+.card,#lists section{margin-top:20px;padding:clamp(18px,4vw,34px);border:1px solid #dde3e8;background:white;border-radius:16px;box-shadow:0 4px 14px #11283c06;scroll-margin-top:90px}
+.card p,.card label,select,.card button,dt{margin-top:12px}
+.card p:first-child,.filters label{margin-top:0}
+.card p:empty{display:none}
+label,legend,dt{font-weight:700}label{display:block}
+select,input,button{font:inherit;color:inherit;min-height:46px;padding:10px 12px;border:1px solid #acbccb;border-radius:8px;background:white;max-width:100%}
+select,input:not([type=checkbox]){display:block;width:100%;margin-top:6px;text-overflow:ellipsis}
+button{cursor:pointer;background:var(--navy);color:white;border-color:transparent;font-weight:700;padding-inline:22px}
+button:hover:enabled{filter:brightness(1.18)}
+button:disabled,select:disabled{opacity:.6;cursor:default}
+#practice,#practiceDraft{background:var(--gold);color:#12273b;margin:16px 0 8px}
+#back,#finish{background:white;color:var(--navy);border-color:var(--line);margin-right:10px}
+#status,#message,#intro,.notice,#progress{color:#465d72;overflow-wrap:anywhere}
+#progress{font-weight:700;margin:12px 0}
+.filters,#groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+fieldset{min-width:0;border:0;margin:0;padding:0}
+#bonus{background:#fff6e5;padding:16px;border-radius:10px;margin:20px 0 8px}#bonus label{margin:0}
+#confirmation,dd{overflow-wrap:anywhere}dd{margin:0}
+#board{margin-top:18px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:12px 7px;border-bottom:1px solid var(--line)}
+th:nth-child(2){text-align:left;overflow-wrap:anywhere}
+thead{background:var(--navy);color:white}tbody tr.leader{background:#fff5df}td:last-child{font-weight:bold}
+#jump{position:sticky;top:0;background:#f2f4f6;padding:10px 0;z-index:2}
+#jump label{display:flex;align-items:center;gap:14px;white-space:nowrap}
+#position{width:min(280px,72%);margin:0}
+ol{padding-left:2em}li{margin:9px 0}li::marker{font-weight:700}
+#lists select{display:inline-block;width:calc(100% - 54px);margin:0}
+li button{width:46px;margin-left:8px;padding:0;vertical-align:middle}
+input[type=checkbox]{min-height:0;width:20px;height:20px;vertical-align:middle}
+:focus-visible{outline:3px solid #bf7812;outline-offset:3px}
+[hidden]{display:none!important}
+@media(max-width:640px){
+ .bar{flex-direction:column;padding-top:15px}
+ nav{justify-content:space-evenly;width:100%;gap:6px;font-size:14px}nav a{padding:15px 0 10px}
+ main{padding-top:16px}.hero{padding:20px}.hero svg{position:absolute;right:-5px;top:0;width:84px}
+ .hero p{font-size:15px}.eyebrow{letter-spacing:1px;font-size:10px}
+ .card,#lists section{margin-top:14px}
+ #groups,.filters{grid-template-columns:1fr}
+ button{width:100%}
+ #board{margin-inline:-12px}th,td{padding:10px 3px;font-size:13px}
+}
+@media print{
+ body{background:white;color:black;font-size:10pt}
+ body:has(#receipt:not([hidden])) main>:not(#receipt),header,button{display:none!important}
+ main,#receipt{width:100%;padding:0;border:0;box-shadow:none;margin:0}
+ #accepted dl{display:grid;grid-template-columns:32% 68%;gap:4px}
+ dt,dd{margin:0}
+}
+body[data-page=draft] #actions,body[data-page=draft] #lists section{scroll-margin-top:88px}
+#draftReview{overflow-wrap:anywhere;margin-bottom:18px}
+#draftReview details{border-bottom:1px solid var(--line)}
+#draftReview summary{padding:12px 0;font-weight:650;cursor:pointer}
+#draftFeedback:empty{display:none}
+#draftFeedback{padding:12px;background:#fff6e5;border-radius:8px}
+body[data-page=draft] #confirmation{display:block;background:#eef3f7;padding:14px;border-radius:10px;font-variant-numeric:tabular-nums}
+.stages{display:grid;grid-template-columns:1fr 1fr;background:#edf2f6;padding:4px;border-radius:12px;margin-bottom:18px}
+.stages button{padding:9px 3px;margin:0;font-size:15px}
+.stages button[aria-pressed=false]{background:transparent;color:var(--navy)}
+#board.playoffs{margin-inline:0;overflow-wrap:anywhere}
+.playoffs h2{font-size:20px;margin:20px 0 10px}
+.playoffs details{border-bottom:1px solid var(--line)}
+.playoffs summary{font-weight:700;padding:14px 4px;cursor:pointer}
+.playoffs summary:hover{background:#edf2f6}
+.playoffs .winner{padding:18px 22px;border-radius:12px;background:var(--navy);color:white;border-left:5px solid var(--gold)}
+.winner strong{color:var(--gold);font-size:13px;text-transform:uppercase;letter-spacing:1px}
+.winner h2{margin:4px 0;font-size:26px}
+#refreshPlayoffs{margin-top:20px}
+body[data-page=draft] #jump{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;border-bottom:1px solid var(--line)}
+#jump #position{width:100%;padding-inline:8px}
+#jump button,#finder button{margin:0;width:auto;padding-inline:12px}
+#findPlayer{background:var(--gold);color:var(--navy)}
+#undoMove,#finder .close,#finder .secondary{background:white;color:var(--navy);border-color:var(--line)}
+#moveNotice{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#lists li.moved select{border:2px solid #a36405;background:#fff6e3}
+#lists h2+p{font-size:15px;margin:6px 0;color:#405873}
+#finder{color:var(--navy);padding:20px;border:0;border-radius:18px;width:min(500px,95vw);max-height:90dvh;overflow:auto}
+#finder::backdrop{background:#0a2038a8}
+#finder>div:first-child,#finder .matches>button{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#finder [role=status]{margin:12px 0;font-size:15px}
+#finder .matches{max-height:45dvh;overflow:auto;overscroll-behavior:contain}
+#finder .matches>button{width:100%;text-align:left;padding:12px 4px;color:var(--navy);border-radius:0;background:white;border-top:1px solid var(--line)}
+#finder .matches>button:hover{background:#f3f6fa}
+#finder strong{white-space:nowrap;font-size:14px;background:#edf3f8;border-radius:6px;padding:4px}
+#finder form{display:flex;flex-wrap:wrap;gap:10px}
+#finder form label{width:100%}
+@media(max-width:380px){#jump button{font-size:14px;padding-inline:8px}#finder{padding:14px}}
+</style>
+</head><body data-contest="postseason" data-page="results"><main><section class="card">
+<div class="stages" role="group" aria-label="Competition">
+<button id="regular" type="button">Regular season</button><button type="button" id="postseason">Postseason</button>
+</div>
+<div class="filters"><div>
+<label for="year">Season</label><select id="year" disabled></select>
+</div><div><label for="period">Show</label><select id="period" disabled></select>
+</div></div><p role="status" id="message"></p><button id="retry" hidden>Try again</button>
+<section id="board"></section><button id="refreshPlayoffs" hidden>Refresh results</button></section></main><script>(()=>{function T(e){let t=Array.isArray(e)?e:e?.standings;if(!Array.isArray(t)||t.length!==10)return null;let p=t.filter(u=>(u.rank??u.provisional_rank)===1);if(p.length!==1)return null;let a=p[0];return typeof a.participant_name=="string"&&a.participant_name.trim()&&typeof a.total=="number"&&Number.isFinite(a.total)?{name:a.participant_name,points:a.total}:null}function k(e){return typeof e=="number"&&Number.isFinite(e)?new Intl.NumberFormat("en-US",{maximumFractionDigits:4}).format(e):"—"}var $={wild_card:"Wild Card",divisional:"Divisional",conference:"Conference championships",super_bowl:"Super Bowl"};function i(e,t,p){let a=document.createElement(t);return p!=null&&(a.textContent=p),e.append(a),a}function _(e,t,p,a,u=!1){let d=i(e,"table");d.setAttribute("aria-label",t);let o=d.createTHead().insertRow(),s=d.createTBody();for(let n of p)i(o,"th",n).scope="col";for(let n of a){let c=s.insertRow();u&&n[0]===1&&(c.className="leader"),n.forEach((f,w)=>{w===1?i(c,"th",f).scope="row":i(c,"td",f)})}}function j(e,t,p){e.replaceChildren();let a=T(t.championship),u=t.games||[];if(p==="rosters"){i(e,"h2","Drafted rosters");for(let o of t.rosters){let s=i(e,"details");i(s,"summary",o.participant_name),_(s,o.participant_name,["Pos","Player","Team"],o.picks.map(n=>[n.position,n.player_name??"Defense",n.team]))}}else if(p==="games"){u.length||i(e,"p","Game scores will appear after the organizer publishes results.");for(let[o,s]of Object.entries($)){let n=u.filter(c=>c.round===o).sort((c,f)=>Date.parse(c.kickoff)-Date.parse(f.kickoff));if(n.length){i(e,"h2",s);for(let c of n){let f=i(e,"details"),w=c.away_team+" "+c.away_score+" – "+c.home_team+" "+c.home_score;i(f,"summary",w);let x=[...c.participants].sort((g,P)=>P.points-g.points);_(f,w,["Rank","Participant","Points"],x.map(g=>[x.findIndex(P=>g.points===P.points)+1,g.participant_name,k(g.points)]),!0)}}}}else{if(a){let s=i(e,"div");s.className="winner",i(s,"strong",t.year+" postseason champion"),i(s,"h2",a.name),i(s,"span",k(a.points)+" fantasy points")}let o=t.championship??t.standings?.standings;if(i(e,"p","Final ties go to the closest Super Bowl combined score, then closest winning margin, then higher regular-season placement (approved draft slot). A submitted prediction beats a missing one on equal points."),!o?.length)i(e,"p","Rosters are published. Standings will appear after the first game results are published.");else{let s=t.championship?"Final standings":"Postseason standings";i(e,"h2",s),_(e,s,["Rank","Participant","Points"],o.map(n=>[n.rank??n.provisional_rank,n.participant_name,k(n.total)]),!0)}}let d=t.standings?.published_at;return u.length+" of 13 games published"+(d?" · "+new Date(d).toLocaleString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}):"")}var v=[["entry","Weekly entry","Weekly entry","Make one pick in each of 14 groups, then predict the Sunday night score."],["results","Standings","Results & standings","Follow weekly scores, playoff rosters and the race for the championship."],["draft","Draft","Postseason draft","Set your roster priorities and rank the players at each position."]],E=document.body.dataset.contest==="postseason";E&&(v[0]=["home","Home"],v[1]=["results","Standings","Playoff standings","Check your drafted roster, game scores and championship standings."]);var C=document.body.dataset.page,B=v.find(e=>e[0]===C),F=document.createElement("header");F.innerHTML=`<div class="bar"><div class="brand"><b>OB</b><span>OB Memorial<small>Fantasy Football</small></span></div>
+<nav aria-label="Participant pages">${v.map(([e,t])=>`<a href="${e==="home"?"../":e+".html"}" ${e===C?'aria-current="page"':""}>${t}</a>`).join("")}</nav></div></header>`;document.body.prepend(F);var O=document.createElement("section");O.className="hero";O.innerHTML=`<div><span class="eyebrow">${E?"OB Memorial · Postseason":(C==="draft"?"Postseason":"Regular season")+" · Preview"}</span><h1>${B[2]}</h1><p>${B[3]}</p></div>
+<svg viewBox="0 0 250 160" aria-hidden="true" fill="none">
+<g stroke="#f3c76a" stroke-width="2"><path d="M20 116h63M40 126h38M8 106h48M179 32h48M185 22h22" opacity=".56"/>
+<g transform="rotate(-28 132 80)">
+<path d="M42 80Q132 -20 222 80Q132 180 42 80Z" fill="#efb75b" stroke="#ffda8e" stroke-width="4"/>
+<path d="M44 80Q132 108 220 80Q132 176 44 80" fill="#d78c38" stroke="none"/>
+<path d="M78 50Q57 80 78 110M186 50Q207 80 186 110" stroke="#fff4d9" stroke-width="10"/>
+<path d="M99 69Q132 59 165 69M108 60l3 14m12-17 1 14m16-14-1 14m16-11-3 14" stroke="#152d43" stroke-width="5" stroke-linecap="round"/>
+</g></g></svg>`;document.querySelector("main").prepend(O);var A={url:"https://tzjxlyllodwhuypzmmfa.supabase.co",submissionEnabled:!1,endpoint:"https://tzjxlyllodwhuypzmmfa.supabase.co/functions/v1/ob-weekly-entry",turnstileSiteKey:"0x4AAAAAAG4ATybjFsKi3rL1",key:"sb_publishable_O9ZwOZKKIfMOiKSK9joPyA_UGNSNpMW"};var r=e=>document.getElementById(e),m=r("year"),l=r("period"),S=r("board"),y=[],D,M=0,R=document.body.dataset.contest==="postseason";R&&(document.querySelector(".stages").hidden=!0);var h=R||new URLSearchParams(location.search).get("view")==="postseason";function N(){if(h){r("message").textContent=j(S,D,l.value);return}let e=l.value!=="season",t=document.createElement("table"),p=t.createTHead().insertRow(),a=t.createTBody();t.setAttribute("aria-label",m.value+" "+l.selectedOptions[0].text);let u={place:"Rank",alias:"Player",...e?{}:{weeks:"Wks"},picks:"Picks",bonus:"Bonus",points:"Total"};for(let s of Object.values(u)){let n=document.createElement("th");n.scope="col",n.textContent=s,p.append(n)}let d=y.filter(s=>e?s.week_number===Number(l.value):s.week_number===null),o=d.filter(s=>s.place===1).length;for(let s of d){let n=a.insertRow();s.place===1&&(n.className="leader");for(let c of Object.keys(u)){let f=document.createElement(c==="alias"?"th":"td");c==="alias"&&(f.scope="row"),f.textContent=s[c],n.append(f)}}S.replaceChildren(t),r("message").textContent=(o>1?o+" players share first place. ":"")+"Ranks reflect publicly listed players only. Points include published weeks only."}async function b(e=null){let t=++M,p=["games","rosters"].includes(l.value)?l.value:"standings";r("regular").setAttribute("aria-pressed",String(!h)),r("postseason").setAttribute("aria-pressed",String(h)),r("refreshPlayoffs").hidden=!0,S.classList.toggle("playoffs",h);let a=document.querySelector(".filters");a.hidden=!m.options.length,m.disabled=l.disabled=!0,S.replaceChildren(),l.replaceChildren(),y=[],r("retry").hidden=!0,r("message").textContent="Loading results…";try{let u=await fetch(A.url+"/rest/v1/rpc/"+(h?"postseason_boards":"regular_boards"),{method:"POST",headers:{apikey:A.key,"Content-Type":"application/json"},body:JSON.stringify({p_year:e}),cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(15e3)});if(!u.ok)throw Error();let d=await u.json();if(t!==M)return;if(m.replaceChildren(...d.years.map(o=>new Option(String(o),String(o),!1,o===d.year))),a.hidden=m.disabled=!d.years.length,h){if(r("refreshPlayoffs").hidden=!1,!d.year){a.hidden=!0,r("message").textContent="Postseason results will appear here once the organizer publishes the draft rosters.";return}D=d,l.add(new Option("Standings","standings")),l.add(new Option("Game scores","games")),l.add(new Option("Drafted rosters","rosters")),l.value=p,l.disabled=!1,N();return}if(y=d.rows,!y.length){r("message").textContent="No public results yet.";return}l.add(new Option("Season standings","season"));for(let o of new Set(y.map(s=>s.week_number).filter(Number.isInteger)))l.add(new Option("Week "+o,String(o)));l.disabled=!1,N()}catch{if(t!==M)return;r("message").textContent="Results could not be loaded.",r("retry").hidden=!1}}function L(e){if(R||e===h)return;h=e,m.replaceChildren(),l.replaceChildren();let t=new URL(location.href);e?t.searchParams.set("view","postseason"):t.searchParams.delete("view"),history.replaceState(null,"",t),b()}r("regular").onclick=()=>L(!1);r("postseason").onclick=()=>L(!0);r("refreshPlayoffs").onclick=()=>b(Number(m.value)||null);m.onchange=()=>b(Number(m.value));l.onchange=N;r("retry").onclick=()=>b(Number(m.value)||null);b();})();</script></body></html>

@@ -21,6 +21,10 @@ export function renderRankingPlan({panel,season,rpc,authorize,current,invalidate
  load.type='button';notice.setAttribute('role','status');section.append(load,notice,body);panel.append(section);
  let seq=0;
  season.addEventListener('change',()=>{seq++;body.replaceChildren();notice.textContent='';load.disabled=false});
+ season.addEventListener('pool-updated',()=>{
+  if(!body.childElementCount||load.disabled)return;
+  notice.textContent='Pool updated. Review draft setup again to refresh position counts. Save any unsaved dates first.';
+ });
  async function run(change){
   if(!current()||load.disabled)return;
   const s=season.value,n=++seq,valid=()=>current()&&n===seq&&s===season.value;

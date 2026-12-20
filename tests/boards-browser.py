@@ -16,6 +16,10 @@ with sync_playwright() as driver:
   decisions=[False,True]
   page.on('dialog',lambda d:d.dismiss() if decisions and not decisions.pop(0) else d.accept())
   approvals=[]
+  batches=[]
+  pool=[dict(player_id='p'+str(i),team_id='t',team='IND',position='WR',name='Receiver '+str(i),game_id='g',game_date='2026-12-06',state='available' if i else 'existing') for i in range(3)]
+  pool.append(dict(player_id=None,team_id='u',team='GB',position='DST',name='Defense',game_id=None,game_date=None,state='available'))
+  pool.append(dict(pool[1],player_id='q',name='Quarterback',position='QB'))
   plan=dict(season='draft',revision=0,teams=0,positions={k:dict(needed=v,added=0,verified=0) for k,v in zip(['QB','RB','WR','TE','K','DST'],[10,20,30,10,10,10])})
   pair=dict(source='O West',target='Other West',extra=10,existing=17,total=27)
   contacts=dict(through_week=2,people=[dict(name='Sample',contact='s***@example.invalid',last_week=2,state='Matched')],suggestions=[pair])
@@ -27,6 +31,13 @@ with sync_playwright() as driver:
    key=req.url.split('?')[0].split('/')[-1]
    data={'token':dict(access_token='synthetic',expires_in=3600),'get_admin_access':dict(authorized=True,role='owner'),
     'seasons':[dict(id='s',year=2025,name='Test season',status='active')],'owner_board_roster':[person]}.get(key,[])
+   if key=='owner_pool_options':data=dict(status='ready',rows=pool)
+   if key=='owner_add_pool_batch':
+    batch=req.post_data_json
+    assert batch==dict(p_season='s',p_rows=pool[1:4])
+    batches.append(batch)
+    for row in pool[1:4]:row['state']='existing'
+    data=dict(added=3,players=2,defenses=1)
    if key=='owner_ranking_plan':data=plan
    if key=='owner_update_ranking_plan':
     args=req.post_data_json
@@ -132,4 +143,31 @@ with sync_playwright() as driver:
   page.get_by_text('Ranking window scheduled.',exact=False).wait_for()
   assert plan['scheduled'] and schedule.count()==0 and not errors
   print(width,'Eastern private plan, cancel and schedule passed')
+  section=page.locator('.pool-batch')
+  section.get_by_text('Load playoff rosters').click()
+  section.get_by_label('Playoff team').select_option('IND')
+  section.get_by_label('Pool position').select_option('WR')
+  assert section.get_by_label('IND · WR · Receiver 0',exact=False).is_disabled()
+  section.get_by_text('Select visible',exact=True).click()
+  section.get_by_label('Find player').fill('receiver 2')
+  section.get_by_text('Deselect visible',exact=True).click()
+  section.get_by_text('1 selected overall',exact=False).wait_for()
+  section.get_by_text('Select visible',exact=True).click()
+  section.get_by_label('Find player').fill('')
+  section.get_by_label('Playoff team').select_option('')
+  section.get_by_label('Pool position').select_option('DST')
+  section.get_by_text('Select visible',exact=True).click()
+  review=section.get_by_text('Review selections',exact=True)
+  review.click()
+  section.get_by_text('2 WR · 1 DST',exact=True).wait_for()
+  section.get_by_text('Edit selections',exact=True).click()
+  assert not batches and review.is_enabled()
+  review.click()
+  section.get_by_text('Add 3 to draft pool').click()
+  section.get_by_text('Added 3 to the draft pool',exact=False).wait_for()
+  section.get_by_text('4 already in pool',exact=False).wait_for()
+  assert len(batches)==1 and not errors and page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  page.locator('#content select').first.select_option('')
+  assert not section.locator('input').count()
+  print(width,'bulk filter, review, edit, add, refresh and season reset passed')
   public.close();page.close()

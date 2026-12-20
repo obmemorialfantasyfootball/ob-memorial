@@ -44,7 +44,41 @@ begin
    perform public.admin_verify_postseason_candidate(s,ath.id,evidence);
   end loop;
  end loop;
- perform public.admin_lock_postseason_pool(s,'Reviewed eligibility');
+ -- Rebuild the verified fixture via the owner bulk path. Keep one player to test skips.
+ delete from ob_private.postseason_pool where season_id=s and player_id is distinct from
+  (select player_id from ob_private.postseason_pool where season_id=s and player_id is not null order by player_id limit 1);
+ declare opts jsonb; chosen jsonb; first_row jsonb; receipt jsonb; old_actor text:=auth.uid()::text;
+ begin
+  opts:=public.owner_pool_options(s);
+  if jsonb_array_length(opts->'rows')<>94 or (select count(*) from jsonb_array_elements(opts->'rows') x where x->>'state'='existing')<>1 then raise exception 'Expected 80 players and 14 defenses';end if;
+  select jsonb_agg(x order by x->>'name') into chosen from jsonb_array_elements(opts->'rows') x
+    where x->>'state'='available' and (x->>'position'<>'DST' or (x->>'team_id')::uuid=any(teams[1:10]));
+  select x into strict first_row from jsonb_array_elements(chosen) x where x->>'position'='QB' limit 1;
+  -- A newer roster on a non-playoff team must revoke the previous option.
+  begin
+   insert into public.nfl_games(season_id,external_source,external_game_id,home_team_id,away_team_id,kickoff_at)
+    values(s,'fixture',s::text||'-trade',teams[15],teams[16],'2025-12-29 18:00Z') returning id into evidence;
+   insert into public.nfl_game_rosters(game_id,player_id,team_id) values(evidence,(first_row->>'player_id')::uuid,teams[15]);
+   perform public.owner_add_pool_batch(s,chosen);raise exception 'Outdated roster accepted';
+  exception when others then if sqlerrm<>'Reload playoff rosters' then raise;end if;end;
+  perform set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
+  begin perform public.owner_pool_options(s);raise exception 'Unauthorized read';exception when insufficient_privilege then null;end;
+  begin perform public.owner_add_pool_batch(s,chosen);raise exception 'Unauthorized add';exception when insufficient_privilege then null;end;
+  perform set_config('request.jwt.claim.sub',old_actor,true);
+  begin perform public.owner_add_pool_batch(s,chosen||jsonb_build_array(first_row));raise exception 'Duplicate accepted';
+  exception when others then if sqlerrm<>'Invalid selection' then raise;end if;end;
+  begin perform public.owner_add_pool_batch(s,chosen||jsonb_build_array(first_row||jsonb_build_object('team_id',teams[15])));raise exception 'Wrong team accepted';
+  exception when others then if sqlerrm<>'Reload playoff rosters' then raise;end if;end;
+  if (select count(*) from ob_private.postseason_pool where season_id=s)<>1 then raise exception 'Partial import';end if;
+  receipt:=public.owner_add_pool_batch(s,chosen);
+  if receipt is distinct from '{"added":89,"players":79,"defenses":10}'::jsonb then raise exception 'Unexpected counts';end if;
+  begin perform public.owner_add_pool_batch(s,chosen);raise exception 'Replay accepted';
+  exception when others then if sqlerrm<>'Reload playoff rosters' then raise;end if;end;
+  perform public.admin_lock_postseason_pool(s,'Reviewed eligibility');
+  if public.owner_pool_options(s)->>'status' is distinct from 'locked' then raise exception 'Pool open';end if;
+  begin perform public.owner_add_pool_batch(s,chosen);raise exception 'Locked write';
+  exception when others then if sqlerrm<>'Reload playoff rosters' then raise;end if;end;
+ end;
  perform public.owner_update_ranking_plan(s,0,now()+interval '1 hour',now()+interval '2 hours',false);
  begin
   perform public.owner_update_ranking_plan(s,1,now()+interval '1 hour',now()+interval '3 hours',true);

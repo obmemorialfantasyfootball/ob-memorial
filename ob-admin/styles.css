@@ -26,3 +26,16 @@
 .nfl-refresh [role=alert]{color:#8d2c19;font-weight:600}
 .nfl-refresh summary{cursor:pointer;padding:8px 0}
 .nfl-refresh button{margin:10px 0 0}
+.pool-batch{background:#f4f7fa;border:1px solid #c9d5df;border-radius:10px;padding:16px;margin:16px 0}
+.pool-batch p:empty{display:none}
+.pool-batch button:disabled{cursor:default}
+.pool-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}
+.pool-filters label{margin:0}
+.pool-filters input,.pool-filters select{width:100%;margin-top:6px}
+.pool-list{max-height:24rem;overflow:auto;background:white;margin:10px 0;border-radius:6px}
+.pool-list label,.pool-list li{padding:12px 8px;border-bottom:1px solid #d9e0e6;margin:0;overflow-wrap:anywhere}
+.pool-list label{display:flex;gap:10px;align-items:center;cursor:pointer}
+.pool-list input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#20354f}
+.pool-list input:disabled+span{color:#576677}
+.pool-list label:has(:checked){background:#e1f1eb}
+.pool-batch [role=status]{font-weight:600}

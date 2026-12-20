@@ -280,7 +280,7 @@ begin
 end $$;
 set local role authenticated;
 do $$
-declare s uuid:=current_setting('ob_test.season')::uuid; match record; yards jsonb; events jsonb; j jsonb; n integer:=0;
+declare s uuid:=current_setting('ob_test.season')::uuid; athlete uuid; old_stats jsonb; revised jsonb; match record; yards jsonb; events jsonb; j jsonb; n integer:=0;
 begin
  for match in select id,home_team_id from public.nfl_games where season_id=s and external_game_id not like '%-evidence-%' order by kickoff_at loop
   n:=n+1;
@@ -290,6 +290,36 @@ begin
   j:=public.admin_preview_postseason_game_points(s,match.id);
   perform public.admin_approve_postseason_game_points(s,match.id,j,'Synthetic approval');
   if n=1 then
+   -- Reopen one game, correct one player, then reject both stale edits and stale approvals.
+   if jsonb_array_length(j->'players')=0 or exists(select from jsonb_array_elements(j->'players') x where (x->>'total')::numeric is distinct from 3) then raise exception 'Expected three yardage points';end if;
+   athlete:=(j#>>'{players,0,player_id}')::uuid;
+   old_stats:=public.admin_get_postseason_yardage_record(s,match.id,athlete);
+   begin
+    perform public.admin_correct_postseason_yardage(s,match.id,athlete,old_stats,50,15,10,'fixture','Attempt before reopening');
+    raise exception 'Approved game changed without reopening';
+   exception when others then if sqlerrm<>'Approved postseason game locked' then raise;end if;end;
+   begin
+    perform set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
+    perform public.admin_reopen_postseason_game(s,match.id,j,'Unauthorized');
+    raise exception 'Unauthorized reopen';
+   exception when insufficient_privilege then null;end;
+   begin
+    perform public.admin_reopen_postseason_game(s,match.id,'{}','Old preview');
+    raise exception 'Reopened from stale preview';
+   exception when others then if sqlerrm<>'Approved snapshot changed' then raise;end if;end;
+   perform public.admin_reopen_postseason_game(s,match.id,j,'Practice yardage review');
+   perform public.admin_correct_postseason_yardage(s,match.id,athlete,old_stats,50,15,10,'fixture','Practice correction');
+   begin
+    perform public.admin_correct_postseason_yardage(s,match.id,athlete,old_stats,25,10,10,'fixture','Stale edit');
+    raise exception 'Stale correction accepted';
+   exception when others then if sqlerrm<>'Statistics changed or missing' then raise;end if;end;
+   begin
+    perform public.admin_approve_postseason_game_points(s,match.id,j,'Old preview');
+    raise exception 'Approved from stale preview';
+   exception when others then if sqlerrm<>'Preview changed' then raise;end if;end;
+   revised:=public.admin_preview_postseason_game_points(s,match.id);
+   if revised is distinct from jsonb_set(jsonb_set(j,'{players,0,yardage_points}','4.5'),'{players,0,total}','4.5') then raise exception 'Incorrect point change';end if;
+   perform public.admin_approve_postseason_game_points(s,match.id,revised,'Corrected game');
    j:=public.admin_preview_postseason_standings(s);
    perform public.admin_publish_postseason_standings(s,j,'Intermediate test');
    begin
@@ -305,6 +335,10 @@ begin
  exception when others then if sqlerrm<>'Publish current standings and all 13 games before the championship' then raise; end if;end;
  perform public.admin_publish_postseason_standings(s,j,'Final standings before title');
  perform public.admin_publish_postseason_championship(s,j,'Final test only');
+ begin
+  perform public.admin_reopen_postseason_game(s,match.id,public.admin_preview_postseason_game_points(s,match.id),'Late edit');
+  raise exception 'Published championship reopened';
+ exception when others then if sqlerrm<>'Published championship locked' then raise;end if;end;
 end $$;
 set local role anon;
 do $$
@@ -312,5 +346,5 @@ declare j jsonb:=public.get_published_postseason_championship(current_setting('o
 begin
  if coalesce(jsonb_array_length(public.get_published_postseason_games(current_setting('ob_test.season')::uuid)),0)<>13 or coalesce(jsonb_array_length(j),0)<>10 or j::text like '%@%' or j::text like '%participant_id%' then raise exception 'Unsafe or missing championship';end if;
 end $$;
-select 'Ten receipts, 90 picks, rosters, 13 game approvals, intermediate and championship results passed' as result;
+select 'Ten receipts, 90 picks, rosters, 13 game approvals, corrected yardage, championship lock, intermediate and championship results passed' as result;
 rollback;

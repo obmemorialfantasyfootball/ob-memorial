@@ -19,6 +19,7 @@ async function rpc(name,args){
  assert.equal(hash,args.p_hash);
  if(name==='get_private_postseason_form')return receipt?{status:'submitted',confirmation_id:receipt}:{status:'open',deadline,candidates};
  assert.equal(name,'submit_postseason_ranked_preferences');
+ if(receipt)throw Error('Duplicate');
  const checked=validate(candidates,args.p_preferences,args.p_priorities);
  assert.equal(checked.preferences.WR[0],candidates.find(r=>r.name==='WR player 39').id);
  assert.equal(checked.priorities[0],'WR');

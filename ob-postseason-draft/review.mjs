@@ -26,6 +26,7 @@ export function showReceipt(code,returning=false){
  const box=document.getElementById('receipt');
  box.hidden=false;
  box.querySelector('h2').textContent=returning?'Rankings already received':'Preferences saved.';
+ if(returning)box.querySelector('h2').after(el('p','Only the first submission counts. If you used another tab or device, later choices did not replace those rankings.'));
  document.getElementById('confirmation').textContent=code;
  document.getElementById('printDraft').onclick=()=>window.print();
  box.focus();

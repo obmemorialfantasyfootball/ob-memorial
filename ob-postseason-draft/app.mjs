@@ -96,13 +96,17 @@ try{
  const receipt=await submitRankings(endpoint,credential,payload);
  showReceipt(receipt);
 }catch{
- feedback.textContent='Submission not confirmed. Your choices are still on this page. Check the status before trying again.';
- check.hidden=false;check.focus();
+ // A different tab may have submitted first, or our response may have been lost.
+ await checkStatus();
 }finally{busy=false}
 };
 check.onclick=async()=>{
  if(busy||check.hidden||practice)return;
- busy=true;check.disabled=true;feedback.textContent='Checking your private invitation…';
+ busy=true;
+ try{await checkStatus()}finally{busy=false}
+};
+async function checkStatus(){
+ check.hidden=true;check.disabled=true;feedback.textContent='Checking your private invitation…';
  try{
   const latest=await loadForm(endpoint,credential);
   if(latest.status==='submitted'){showReceipt(latest.receipt,true);return}
@@ -120,8 +124,9 @@ check.onclick=async()=>{
   feedback.textContent='No submission was found. Your rankings are still here. Review and confirm them again before submitting.';
   confirm.focus();
  }catch{
-  feedback.textContent='Could not check the submission. Try checking again or contact the organizer. Your rankings have not been resent.';
- }finally{check.disabled=false;busy=false}
+  feedback.textContent='We couldn’t verify whether your rankings were saved. Check again before submitting. Your rankings have not been resent.';
+  check.hidden=false;
+ }finally{check.disabled=false;if(!check.hidden)check.focus()}
 };
 render();
 }

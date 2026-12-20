@@ -7,7 +7,7 @@ endpoint='https://tzjxlyllodwhuypzmmfa.supabase.co/functions/v1/ob-postseason-pr
 doc=Path('testbundle/boards/draft.html').read_text()
 with sync_playwright() as tool:
  browser=tool.chromium.launch(executable_path=os.environ['CHROMIUM'],args=['--no-sandbox'])
- for width,scenario in [(360,'lost'),(1366,'offline'),(390,'normal')]:
+ for width,scenario in [(390,'duplicate'),(1366,'duplicate'),(360,'lost'),(1366,'offline'),(390,'normal')]:
   with subprocess.Popen(['node','tests/rank-session.mjs'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True) as proc:
    link=json.loads(proc.stdout.readline())['link']
    assert link.startswith(origin+'#season=')
@@ -25,6 +25,8 @@ with sync_playwright() as tool:
     if sending:
      attempts.append(1)
      if scenario=='offline' and len(attempts)==1:return r.abort()
+    if not sending and scenario=='offline' and attempts and len(responses)==1:
+     responses.append({});return r.abort()
     proc.stdin.write(req.post_data+'\n');proc.stdin.flush()
     resp=json.loads(proc.stdout.readline());responses.append(resp)
     if sending and scenario=='lost':return r.abort()
@@ -33,12 +35,24 @@ with sync_playwright() as tool:
    page.goto(link)
    page.wait_for_selector('#lists select')
    assert page.url==origin and 'Deadline:' in page.inner_text('#status')
+   if scenario=='duplicate':
+    other=browser.new_page(viewport=dict(width=width,height=800))
+    other.route('**/*',route)
+    other.on('dialog',lambda d:d.accept())
+    other.goto(link)
+    other.wait_for_selector('#lists select')
    page.select_option('[aria-label="WR rank 1"]',index=39)
+   if scenario=='duplicate':
+    other=browser.new_page(viewport=dict(width=width,height=800))
+    other.route('**/*',route)
+    other.on('dialog',lambda d:d.accept())
+    other.goto(link)
+    other.wait_for_selector('#lists select')
    page.select_option('[aria-label="Roster slot priorities rank 1"]',label="WR")
    assert page.locator('#draftReview li').count()==104
    assert 'WR player 39' in page.locator('#draftReview summary').nth(2).inner_text()
    page.check('#confirm');page.click('#submit')
-   if scenario!='normal':
+   if scenario=='offline':
     page.wait_for_selector('#checkDraft')
     assert page.is_disabled('#submit')
     page.click('#checkDraft')
@@ -51,6 +65,12 @@ with sync_playwright() as tool:
    code=page.inner_text('#confirmation')
    assert responses[-1]['submitted']==1 and code==responses[-1]['receipt'] and code in responses[-1]['mail']
    assert len(attempts)==(2 if scenario=='offline' else 1)
+   if scenario=='duplicate':
+    other.check('#confirm');other.click('#submit')
+    other.get_by_text('Only the first submission counts.',exact=False).wait_for()
+    assert other.inner_text('#confirmation')==code and other.is_hidden('#submit')
+    assert responses[-2]['status']==503 and responses[-1]['submitted']==1 and len(attempts)==2
+    other.close()
    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
    pdf=page.pdf(format='Letter')
    printed=subprocess.check_output(['pdftotext','-','-'],input=pdf).decode()

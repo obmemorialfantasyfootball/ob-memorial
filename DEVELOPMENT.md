@@ -348,3 +348,9 @@ The hosted OB preferences gateway was temporarily restricted to a random test se
 - Replayed all ten saved submissions. All ten repeats were rejected. The ten stored IDs still matched the earlier status responses.
 - Duplicate writes surfaced as 503 through the adapter. A second tab must use Check submission status. Clarify that only the first accepted choices count. Do not automatically resubmit.
 - Restored the original gateway source at version 7, verified Draft unavailable, removed the temporary function and schema, and confirmed zero contest invitations and preferences.
+
+## December 19 • Duplicate feedback and postseason scoring corrections
+
+The draft page now makes one read-only status check after an uncertain submission. An existing receipt explains that the first submission counts. An open, unchanged pool requires a fresh confirmation. If the status check fails, the page keeps the choices and offers a manual check. No automatic resubmission. Bundled browser tests passed with two conflicting tabs at 390 and 1366 px, a lost response at 360, an offline check at 1366 and normal submission at 390. Practice and navigation regression passed.
+
+The OB rollback test verified the example fractional rates with 25/10/10 yards (3 points) corrected to 50/15/10 (4.5). The entire rest of the preview remained identical. Approved data required reopening. Unauthorized reopening, stale reopening, stale yardage edits, stale approval and post-championship reopening were rejected. The corrected game was approved and all 13 games carried through championship publication in the transaction. No live scores or rules changed.

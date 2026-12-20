@@ -17,6 +17,9 @@ with sync_playwright() as driver:
   page.on('dialog',lambda d:d.dismiss() if decisions and not decisions.pop(0) else d.accept())
   approvals=[]
   batches=[]
+  clubs={1:'ATL',2:'BUF',3:'CHI',4:'CIN',5:'CLE',6:'DAL',7:'DEN',8:'DET',9:'GB',10:'TEN',11:'IND',12:'KC',13:'LV',14:'LAR'}
+  calls=[]
+  confirmed=[]
   pool=[dict(player_id='p'+str(i),team_id='t',team='IND',position='WR',name='Receiver '+str(i),game_id='g',game_date='2026-12-06',state='available' if i else 'existing') for i in range(3)]
   pool.append(dict(player_id=None,team_id='u',team='GB',position='DST',name='Defense',game_id=None,game_date=None,state='available'))
   pool.append(dict(pool[1],player_id='q',name='Quarterback',position='QB'))
@@ -31,6 +34,22 @@ with sync_playwright() as driver:
    key=req.url.split('?')[0].split('/')[-1]
    data={'token':dict(access_token='synthetic',expires_in=3600),'get_admin_access':dict(authorized=True,role='owner'),
     'seasons':[dict(id='s',year=2025,name='Test season',status='active')],'owner_board_roster':[person]}.get(key,[])
+   if key=='roster':
+    num=int(req.url.split('/')[-2])
+    calls.append(num)
+    if num==11 and calls.count(11)==1:
+     route.fulfill(status=502,headers={'access-control-allow-origin':'*'})
+     return
+    data=dict(team=dict(id=str(num),abbreviation=clubs[num]),season=dict(year=2026),athletes=[dict(position='offense',items=[dict(id=str(num),fullName='Sample '+str(num),position=dict(abbreviation='WR'),status=dict(type='active'))])])
+   if key=='admin_consume_nfl_retrieval_limit':data=True
+   if key=='owner_playoff_rosters':
+    players=req.post_data_json['p_players']
+    data=dict(year=2026,status='ready',rows=[dict(position='DST',team=t,name='Defense',state='available') for t in clubs.values()]+[dict(x,state='existing' if confirmed else 'available',assign=True,game_date='2027-01-10',opponent='SEA') for x in players])
+   if key=='owner_confirm_playoff_rosters':
+    body=req.post_data_json
+    assert len(body['p_rows'])==14 and body['p_year']==2026 and all(x['position']=='WR' for x in body['p_rows'])
+    confirmed.append(body)
+    data=dict(added=14,players=14,defenses=0,assigned=14)
    if key=='owner_pool_options':data=dict(status='ready',rows=pool)
    if key=='owner_add_pool_batch':
     batch=req.post_data_json
@@ -167,6 +186,19 @@ with sync_playwright() as driver:
   section.get_by_text('Added 3 to the draft pool',exact=False).wait_for()
   section.get_by_text('4 already in pool',exact=False).wait_for()
   assert len(batches)==1 and not errors and page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  section.get_by_text('Fetch all 14 ESPN rosters').click()
+  section.get_by_text('13 of 14 teams loaded',exact=False).wait_for(timeout=10000)
+  section.get_by_text('Retry missing teams',exact=True).click()
+  section.get_by_text('14 of 14 teams loaded',exact=False).wait_for()
+  assert len(calls)==15 and calls.count(11)==2
+  section.get_by_label('Pool position').select_option('WR')
+  section.get_by_text('Select visible',exact=True).click()
+  review.click()
+  assert not confirmed and section.locator('ol li').count()==14
+  section.get_by_text('Confirm 14 game assignments and add 14 to pool').click()
+  section.get_by_text('14 already in pool',exact=False).wait_for()
+  assert len(confirmed)==1 and len(calls)==15 and not errors
+  print(width,'14-team retrieval, targeted retry and assignment review passed')
   page.locator('#content select').first.select_option('')
   assert not section.locator('input').count()
   print(width,'bulk filter, review, edit, add, refresh and season reset passed')

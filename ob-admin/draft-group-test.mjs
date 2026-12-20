@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {initialOrder,turns,canInvite} from './draft-group.mjs';
+const people=Array.from({length:10},(_,i)=>({participant_id:'id'+i,standing:10-i,participant_name:'Practice '+i}));
+assert.equal(initialOrder(people)[0].standing,1);
+assert.equal(initialOrder(people,true)[0].standing,10);
+assert.throws(()=>initialOrder([...people.slice(1),people[1]]));
+assert.deepEqual(turns(1,'snake'),[1,20,21,40,41,60,61,80,81]);
+assert.deepEqual(turns(10,'fixed'),[10,20,30,40,50,60,70,80,90]);
+for(const mode of ['snake','fixed'])assert.equal(new Set(people.flatMap((_,i)=>turns(i+1,mode))).size,90);
+assert.ok(canInvite({state:'New',contact:'a***@example.invalid'}));
+for(const state of ['Submitted','pending','accepted','Link already issued','failed'])assert.ok(!canInvite({state,contact:'a***@example.invalid'}));
+assert.ok(!canInvite({state:'New',contact:null}));

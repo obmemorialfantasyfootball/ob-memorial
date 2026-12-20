@@ -92,6 +92,44 @@ begin
  -- Advance the synthetic fixture into its open window for submission tests.
  update ob_private.postseason_preference_windows set opens_at=now()-interval '2 hours',deadline_at=now()+interval '1 hour' where season_id=s;
  perform public.admin_approve_postseason_draft_order(s,entrants,'snake','Synthetic snake order');
+end $$;
+savepoint group_test;
+set local role authenticated;
+do $$
+declare s uuid:=current_setting('ob_test.season')::uuid; j jsonb:=public.owner_draft_group(s); ids uuid[]; who text:=auth.uid()::text;
+begin
+ select array_agg((p->>'participant_id')::uuid order by (p->>'draft_slot')::integer) into ids from jsonb_array_elements(j->'people') p;
+ if j->>'gate' is distinct from 'ready' or j->>'available' is distinct from '10' or j->>'mode' is distinct from 'snake'
+  or j::text like '%test-%' or j::text like '%token_hash%' then raise exception 'Group preview';end if;
+ perform set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
+ begin perform public.owner_queue_draft_group(s,j,ids);raise exception 'Unauthorized';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub',who,true);
+ begin perform public.owner_queue_draft_group(s,j,array[ids[1],ids[1]]);raise exception 'Duplicate';exception when others then if sqlerrm<>'Invalid selection' then raise;end if;end;
+ begin perform public.owner_queue_draft_group(s,j,array[ids[1],gen_random_uuid()]);raise exception 'Outside';exception when others then if sqlerrm<>'Refresh invitation review' then raise;end if;end;
+ begin perform public.owner_queue_draft_group(s,j-'mode',ids);raise exception 'Stale';exception when others then if sqlerrm<>'Refresh invitation review' then raise;end if;end;
+ if public.owner_queue_draft_group(s,j,ids[1:3])<>3 then raise exception 'First group';end if;
+ begin perform public.owner_queue_draft_group(s,j,ids);raise exception 'Replay';exception when others then if sqlerrm<>'Refresh invitation review' then raise;end if;end;
+ j:=public.owner_draft_group(s);
+ if j->>'available' is distinct from '7' then raise exception 'Invalid remaining';end if;
+ begin perform public.owner_queue_draft_group(s,j,ids);raise exception 'Existing';exception when others then if sqlerrm<>'Refresh invitation review' then raise;end if;end;
+ if public.owner_queue_draft_group(s,j,ids[4:10])<>7 then raise exception 'Second group';end if;
+ if public.owner_draft_group(s)->>'gate' is distinct from 'none' then raise exception 'Unexpected recipients';end if;
+end $$;
+set local role service_role;
+do $$
+declare s uuid:=current_setting('ob_test.season')::uuid; j jsonb;
+begin
+ for i in 1..10 loop
+  j:=public.ob_claim_draft_invite(lpad(i::text,64,'0'),s,now()-interval '1 minute');
+  if j->>'email' not like '%@example.invalid' or j->>'delivery_id' is null then raise exception 'Bad invitation';end if;
+ end loop;
+ if public.ob_claim_draft_invite(repeat('b',64),s,now()-interval '1 minute') is not null then raise exception 'Extra invitation';end if;
+end $$;
+rollback to group_test;
+do $$
+declare s uuid:=current_setting('ob_test.season')::uuid; entrants uuid[];
+begin
+ select participant_order into entrants from ob_private.postseason_draft_policies where season_id=s;
  for i in 1..10 loop
   perform public.admin_issue_postseason_invitation(s,entrants[i],lpad(i::text,64,'0'),now()+interval '30 minutes');
  end loop;

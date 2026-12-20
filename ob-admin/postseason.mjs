@@ -1,3 +1,4 @@
+import {renderDraftGroup} from './draft-group.mjs';
 import {renderWildCard} from './wild-card.mjs';
 import {renderRankingPlan} from './ranking-plan.mjs';
 import {renderRosters} from './draft-review.mjs';
@@ -17,6 +18,7 @@ export async function renderPostseason({panel,seasons,games,teams,access,rpc,aut
  const select=(label,items)=>{const l=make('label',label),s=make('select');for(const [v,t] of [['','Choose…'],...items]){const o=make('option',t);o.value=v;s.append(o)}l.append(s);panel.append(l);return s};
  const season=select('Season',seasons.map(s=>[s.id,`${s.year} — ${s.name}`]));const game=select('Playoff game (must be approved in backend)',[]);const codes=new Map(teams.map(t=>[t.id,t.abbreviation]));
  if(access.role==='owner')renderRankingPlan({panel,season,rpc,authorize,current,invalidate});
+ if(access.role==='owner')renderDraftGroup({panel,season,authorize,rpc,current,invalidate});
  if(access.role==='owner')renderWildCard({panel,season,rpc,authorize,current,invalidate,games,game,request});
  const out=make('div');out.className='operation-result';out.setAttribute('role','status');const reason=make('input');reason.placeholder='Required approval reason';reason.maxLength=1000;reason.setAttribute('aria-label','Approval reason');let snap=null,seq=0,busy=false;const buttons=[];
  function invalidate(){seq++;snap=null;out.replaceChildren();approve.disabled=true;}

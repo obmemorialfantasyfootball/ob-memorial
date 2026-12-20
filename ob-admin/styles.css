@@ -45,3 +45,11 @@
 .wild-card [role=status]{font-weight:600}
 .wild-card .metrics article{padding:12px}
 .wild-card ol{margin:6px 0}
+.draft-group{margin:14px 0}
+.draft-group .weekly-table{overflow:auto;max-height:32rem}
+.draft-group th{position:sticky;top:0;background:#eaf0f6}
+.draft-group td select{width:4.6rem}
+.draft-group td label{display:flex;gap:6px;align-items:center;margin:0}
+.draft-group td input[type=checkbox]{width:20px;height:20px}
+.draft-group td:last-child{min-width:8rem}
+.draft-group [role=status]:empty{display:none}

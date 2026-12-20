@@ -16,6 +16,8 @@ with sync_playwright() as driver:
   decisions=[False,True]
   page.on('dialog',lambda d:d.dismiss() if decisions and not decisions.pop(0) else d.accept())
   approvals=[]
+  invitations=[]
+  group=dict(season='s',locked=False,mode=None,gate='preview',available=10,people=[dict(participant_id='id'+str(i),participant_name='Test '+str(i),standing=i,state='New',contact='a***@example.invalid') for i in range(1,11)])
   batches=[]
   clubs={1:'ATL',2:'BUF',3:'CHI',4:'CIN',5:'CLE',6:'DAL',7:'DEN',8:'DET',9:'GB',10:'TEN',11:'IND',12:'KC',13:'LV',14:'LAR'}
   calls=[]
@@ -79,6 +81,17 @@ with sync_playwright() as driver:
     batches.append(batch)
     for row in pool[1:4]:row['state']='existing'
     data=dict(added=3,players=2,defenses=1)
+   if key=='owner_draft_group':data=group
+   if key=='admin_approve_postseason_draft_order':
+    assert req.post_data_json==dict(p_season='s',p_mode='fixed',p_order=['id'+str(i) for i in range(10,0,-1)],p_reason='Practice')
+    group.update(mode='fixed')
+    for i,r in enumerate(group['people']):r['draft_slot']=10-i
+   if key=='owner_queue_draft_group':
+    args=req.post_data_json
+    assert args['p_expected']==group and args['p_selected']==['id'+str(i) for i in range(10,2,-1)]
+    invitations.append(args)
+    group.update(gate='none',available=0)
+    data=8
    if key=='owner_ranking_plan':data=plan
    if key=='owner_update_ranking_plan':
     args=req.post_data_json
@@ -184,6 +197,35 @@ with sync_playwright() as driver:
   page.get_by_text('Ranking window scheduled.',exact=False).wait_for()
   assert plan['scheduled'] and schedule.count()==0 and not errors
   print(width,'Eastern private plan, cancel and schedule passed')
+  dg=page.locator('.draft-group')
+  load=dg.get_by_text('Review draft order and invitations',exact=True)
+  load.click()
+  dg.get_by_text('Practice only.',exact=False).wait_for()
+  assert not dg.locator('input[type=checkbox]').count()
+  dg.get_by_label('Preview round order').select_option('snake')
+  assert '1, 20, 21, 40' in dg.locator('tr').nth(1).inner_text()
+  dg.get_by_label('Slot for Test 1',exact=True).select_option('3')
+  assert 'Test 3' in dg.locator('tr').nth(1).inner_text()
+  group.update(locked=True,gate='ready',available=9,opens='2096-12-20T12:00:00Z',deadline='2096-12-25T12:00:00Z')
+  group['people'][0]['state']='Submitted'
+  load.click()
+  dg.get_by_text('Reverse standings',exact=True).click()
+  dg.get_by_label('Preview round order').select_option('fixed')
+  dg.get_by_label('Group draft order reason').fill('Practice')
+  dg.get_by_text('Review order for approval').click()
+  dg.get_by_text('Approved draft order',exact=True).wait_for()
+  dg.get_by_text('Select all new recipients').click()
+  dg.get_by_label('Invite Test 2',exact=True).uncheck()
+  dg.get_by_text('Review selected invitations').click()
+  assert dg.locator('li').count()==8 and not invitations
+  decisions.extend([False,True])
+  send=dg.get_by_text('Queue 8 invitations')
+  send.click()
+  assert not invitations
+  send.click()
+  dg.get_by_text('8 invitations queued.',exact=False).wait_for()
+  assert len(invitations)==1 and not errors and page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  print(width,'practice draft, swap, fixed order and reviewed group invitations passed')
   wc=page.locator('.wild-card')
   check=wc.get_by_text('Check playoff field',exact=True)
   check.click()

@@ -137,6 +137,7 @@ begin
  perform public.admin_record_final_game_score(w,other,10,7,'Day game');
  perform public.admin_record_scoring_event(w,other,'rollback','daykick','field_goal',36,alt,side);
  perform public.admin_verify_game_scoring(w,other,'Day game reviewed');
+ if public.admin_week_projection(w) ? 'weekly' then raise exception 'Early projection';end if;
  if (public.admin_scoring_readiness(w)->>'all_games_verified')::boolean then raise exception 'Premature readiness'; end if;
  select home_team_id,season_id into team,s from public.nfl_games where id=game;
  perform public.admin_record_final_game_score(w,game,3,0,'Synthetic final');
@@ -147,10 +148,50 @@ begin
    raise exception 'Unverified scores finalized';
  exception when others then if sqlerrm<>'All required games must be verified' then raise; end if;end;
  perform public.admin_verify_game_scoring(w,game,'Synthetic score review');
- perform public.admin_finalize_week_scores(w);
+end $$;
+reset role;
+savepoint season_overlap;
+do $$
+declare w uuid:=current_setting('ob_test.week')::uuid; prior uuid; returning_id uuid; absent_id uuid; eid uuid;
+begin
+ insert into public.weeks(contest_id,week_number,name,opens_at,deadline_at,status,scoring_rule_set_id,slate_date)
+ select contest_id,2,'Other published week',opens_at+interval '7 days',deadline_at+interval '7 days','published',scoring_rule_set_id,slate_date+7
+ from public.weeks where id=w returning id into prior;
+ select (public.admin_week_projection(w)->'weekly'->1->>'participant_id')::uuid into returning_id;
+ insert into public.participants(name,email) values ('Absent',gen_random_uuid()::text||'@example.invalid') returning id into absent_id;
+ insert into public.entries(week_id,participant_id,participant_name) values(prior,returning_id,'Earlier name') returning id into eid;
+ insert into public.entry_results(entry_id,week_id,pick_points,bonus_points,breakdown) values(eid,prior,5,0,'{}');
+ insert into public.entries(week_id,participant_id,participant_name) values(prior,absent_id,'Absent') returning id into eid;
+ insert into public.entry_results(entry_id,week_id,pick_points,bonus_points,breakdown) values(eid,prior,30,0,'{}');
+end $$;
+set local role authenticated;
+do $$
+declare board jsonb:=public.admin_week_projection(current_setting('ob_test.week')::uuid)->'season';
+begin
+ if jsonb_array_length(board)<>4 or board->0->>'participant_name'<>'Absent' or board->0->>'week_points' is not null
+ or board->1->>'tied'<>'true' or board->2->>'tied'<>'true' or board->3->>'provisional_rank'<>'4'
+ or not exists(select 1 from jsonb_array_elements(board) x where x->>'weeks_played'='2' and (x->>'total_points')::numeric=25)
+ then raise exception 'Incorrect multi-week ranks';end if;
+end $$;
+rollback to season_overlap;
+set local role authenticated;
+do $$
+declare w uuid:=current_setting('ob_test.week')::uuid; game uuid; other uuid; s uuid:=current_setting('ob_test.past')::uuid; points numeric; rankings jsonb;
+begin
+ select id into strict game from public.nfl_games where season_id=s and external_game_id not like '%day';
+ select id into strict other from public.nfl_games where season_id=s and external_game_id like '%day';
+ rankings:=public.admin_week_projection(w);
+ if (select array_agg((x->>'total_points')::numeric order by (x->>'provisional_rank')::int) from jsonb_array_elements(rankings->'season') x) is distinct from array[25,20,16]::numeric[] then raise exception 'Projection mismatch';end if;
+ begin
+  perform public.admin_finalize_reviewed_week(w,rankings-'season');
+  raise exception 'Stale review accepted';
+ exception when others then if sqlerrm<>'Refresh weekly review' then raise;end if;end;
+ perform public.admin_finalize_reviewed_week(w,rankings);
+ if public.admin_week_projection(w)->'season' is distinct from rankings->'season' then raise exception 'Season mismatch';end if;
  rankings:=public.admin_preview_week_rankings(w);
  if jsonb_array_length(rankings)<>3 or (select array_agg((v->>'total_points')::numeric order by (v->>'provisional_rank')::int) from jsonb_array_elements(rankings) v)<>array[25,20,16]::numeric[] then raise exception 'Incorrect ranks %',rankings;end if;
  perform public.admin_reopen_scoring(w,'Exercise correction before publication');
+ if public.admin_week_projection(w) ? 'weekly' then raise exception 'Reopened projections visible';end if;
  perform public.admin_verify_game_scoring(w,other,'Day game reviewed again');
  perform public.admin_verify_game_scoring(w,game,'Reviewed again');
  perform public.admin_finalize_week_scores(w);

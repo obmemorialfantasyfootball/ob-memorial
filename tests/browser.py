@@ -62,10 +62,16 @@ with sync_playwright() as tool:
     assert not any(k in req.headers for k in ('authorization','apikey','referer'))
     with open(os.path.join(os.environ['GAME_FILES'],'phi' if key=='summary' else 'plays')) as f:data=json.load(f)
    if key=='weeks' and 'WEEK_TEST' in calls:
-    data=[dict(id=g,name='Test week',status='closed' if 'admin_finalize_week_scores' not in calls else 'scored',slate_date='2026-12-13',contest_id=s)]
-   if key=='admin_scoring_readiness':
+    data=[dict(id=g,name='Test week',status='closed' if 'admin_finalize_reviewed_week' not in calls else 'scored',slate_date='2026-12-13',contest_id=s)]
+   if key=='admin_week_projection':
     ok=calls.count(key)>1
-    data=dict(all_games_verified=ok,games=[dict(game_id=g,verified=True),dict(game_id=s,verified=ok)])
+    data=dict(status='scored' if 'admin_finalize_reviewed_week' in calls else 'closed',
+     readiness=dict(all_games_verified=ok,games=[dict(game_id=g,verified=True),dict(game_id=s,verified=ok)]))
+    if ok:
+     data['weekly']=[dict(entry_id=str(i),participant_name='Fixture '+str(i),provisional_rank=i+1,total_points=v,bonus_points=5 if i==0 else 0,pick_points=v-(5 if i==0 else 0)) for i,v in enumerate([25,20,16])]
+     data['season']=[dict(participant_name=n,provisional_rank=k,tied=k==1,weeks_played=w,published_points=b,week_points=v,total_points=b+(v or 0)) for n,k,w,b,v in [('Absent',1,1,25,None),('Fixture 0',1,1,0,25),('Fixture 1',3,1,0,20),('Fixture 2',4,1,0,16)]]
+   if key=='admin_finalize_reviewed_week':
+    assert req.post_data_json['p_review']['weekly'][0]['total_points']==25
    if key=='nfl_games' and 'id=in.' in req.url:
     data=[dict(id=i,away_team_id='a',home_team_id='h',status='final',away_score=3,home_score=7) for i in (s,g)]
    if key=='admin_preview_entry_scores':
@@ -201,20 +207,19 @@ with sync_playwright() as tool:
    calls.append('WEEK_TEST')
    p.click('nav button:text-is("Weekly contests")')
    weekly=p.locator('.weekly-review')
-   weekly.get_by_text('Review week',exact=True).click()
    weekly.get_by_text('1 of 2 games verified',exact=True).wait_for()
    assert 'admin_preview_entry_scores' not in calls
    weekly.get_by_text('Review week',exact=True).click()
    finish=weekly.get_by_text('Calculate official scores',exact=True)
    finish.wait_for()
-   assert weekly.locator('table').last.locator('tr').nth(1).locator('td').all_inner_texts()==['1','Fixture 0','20','5','25']
+   assert weekly.locator('table').nth(1).locator('tr').nth(1).locator('td').all_inner_texts()==['1','Fixture 0','20','5','25']
+   assert weekly.locator('table').last.locator('tr').nth(1).locator('td').all_inner_texts()==['1 (tie)','Absent','1','25','—','25']
    p.once('dialog',lambda d:d.dismiss())
    finish.click()
-   assert 'admin_finalize_week_scores' not in calls
+   assert 'admin_finalize_reviewed_week' not in calls
    p.once('dialog',lambda d:d.accept())
-   with p.expect_response('**/rpc/admin_finalize_week_scores'):finish.click()
+   with p.expect_response('**/rpc/admin_finalize_reviewed_week'):finish.click()
    weekly.locator('select option').filter(has_text='scored').wait_for(state='attached')
-   weekly.get_by_text('Review week',exact=True).click()
    weekly.get_by_text('Provisional standings',exact=False).wait_for()
    assert 'admin_publish_week_results' not in calls
    print(width,'weekly scoring passed')

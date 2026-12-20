@@ -186,3 +186,11 @@ OB preview worker v2 includes the scoring dependencies. Build the complete uploa
 In NFL games choose the matchup and Retrieve scoring. Check the timestamp, totals and individual credits. Fetch fresh from ESPN bypasses stored evidence. Review missing player assignments on the game roster before retrying. Saving needs a matching closed week, note and confirmation. Verification and publication are separate. Ambiguous plays require manual review.
 
 Live server replay of 401873114 returned HTTP 204. Admin RPC evidence reproduced IND 27 PHI 0, 12 credits and 72 projected points. Simulating Dec 20 at 22 UTC in a rolled-back transaction selected 401873131 once then returned idle. No real scoring data changed. Supply the scoring:replay RPC response as SCORE_CACHE for tests/check.sh and tests/browser.py. The browser tests mock data and writes.
+
+## Verified weekly projections • preview 4f2634e
+
+Open Weekly contests to load the newest closed week automatically. Choose a different week or use Review week after changes. Once every required game is currently verified, admin_week_projection calculates picks, bonus, shared ranks and season totals in one read. Season totals use published regular weeks plus only the selected week. A dash indicates a missed week. Projections are computed on access and never published by a scheduler.
+
+Calculate official scores submits the reviewed snapshot to admin_finalize_reviewed_week. The transaction locks the slate and week, rejects mismatches, uses the existing scoring engine and compares the saved weekly totals before committing. Approval and publication remain separate. A reopened week requires new verification.
+
+The weekly continuity rollback on OB used three practice entries and a second published fixture with an absent participant and a returning player. Ranks 1, 2, 2, 4, stale review rejection, re-verification, privacy and published totals passed. No weeks or results persisted. Browser mocks at 390 and 1366 pixels checked automatic display, cancellation and confirmed calculation. All 77 suites and edge checks passed.

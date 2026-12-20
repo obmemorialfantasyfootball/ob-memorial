@@ -380,7 +380,8 @@ with sync_playwright() as tool:
    route.fulfill(json=result,headers={'access-control-allow-origin':'*'})
   p.unroute('https://**/*');p.route('https://**/*',participant)
   base='http://127.0.0.1:%d/'%server.server_port
-  p.goto(base+'ob-public-entry/')
+  client=os.getenv('PARTICIPANT_PATH','')
+  p.goto(base+(client+'entry.html' if client else 'ob-public-entry/'))
   p.select_option('#week',g)
   p.fill('#name','Sample');p.fill('#email','test@example.invalid')
   p.wait_for_selector('#groups select')
@@ -389,7 +390,32 @@ with sync_playwright() as tool:
   p.wait_for_selector('#review')
   assert p.is_disabled('#send') and 'Player 14' in p.inner_text('#summary')
   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
-  p.goto(base+'ob-postseason-draft/#season='+s+'&token='+'a'*64)
+  if client:
+   calls_before=[]
+   p.on('request',lambda req:calls_before.append(req.url) if req.url.startswith('https:') else None)
+   p.click('#practice')
+   assert p.is_hidden('#name') and p.is_hidden('#email')
+   assert p.locator('#groups option').count()==112
+   for sel in p.locator('#groups select').all():sel.select_option(index=1)
+   p.fill('#prediction','42');p.click('#entry button')
+   p.click('#back');p.locator('#groups select').first.select_option(index=2)
+   p.click('#entry button');p.click('#send')
+   p.wait_for_selector('#receipt')
+   assert 'Dak Prescott' in p.inner_text('#accepted') and '42' in p.inner_text('#accepted')
+   assert p.inner_text('#confirmation')=='PRACTICE ONLY' and p.locator('#accepted dd').count()==17
+   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+   p.click('#finish');assert not p.inner_text('#accepted')
+   p.click('a[href="draft.html"]')
+   p.click('#practiceDraft')
+   p.select_option('[aria-label="WR rank 1"]',index=5)
+   p.check('#confirm');p.click('#submit')
+   p.get_by_text('Practice complete',exact=False).wait_for()
+   p.get_by_text('Edit practice rankings',exact=True).click()
+   assert not p.is_checked('#confirm') and not calls_before
+   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+   print(width,'weekly and draft local practice passed')
+  p.goto(base+(client+'draft.html' if client else 'ob-postseason-draft/')+'#season='+s+'&token='+'a'*64)
+  if client:p.get_by_text('Deadline:',exact=False).first.wait_for()
   first=p.locator('[aria-label="WR rank 1"]')
   first.select_option(index=39)
   assert '#' not in p.url and 'player 39' in first.locator('option:checked').inner_text()

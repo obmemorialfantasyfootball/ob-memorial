@@ -69,7 +69,7 @@ export function renderDraftGroup({panel,season,authorize,rpc,current,invalidate}
    if(tie)tools.append(el('strong','Tied or missing ranks require your decision. The displayed sequence is only a starting point.'));
    view.append(tools);
   }
-  mode.value=info.mode||'';mode.disabled=approved;mode.onchange=render;
+  mode.value=info.mode||'fixed';mode.disabled=approved;mode.onchange=render;
   view.append(mode,wrap);
   if(!approved&&info.locked&&info.gate!=='roster'){
    reason.placeholder='Reason for this order';reason.setAttribute('aria-label','Group draft order reason');reason.maxLength=1000;

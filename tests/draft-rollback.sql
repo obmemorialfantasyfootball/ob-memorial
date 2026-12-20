@@ -7,6 +7,20 @@ begin
  insert into public.seasons(year,name,status) values (2025,'Draft simulation','draft') returning id into s;
  c:=public.admin_create_contest(s,'regular','Synthetic rules');
  r:=public.admin_create_official_rules(c);
+ select count(*) into n from public.scoring_rules where rule_set_id=r;
+ if n<>58 then raise exception 'Rule count mismatch %',n;end if;
+ if exists(
+   with expected as (
+    select e,y,case when e='passing_td' then 4+2*(y/15)
+      when e='field_goal' then case when y<20 then 4 when y<30 then 5 when y<40 then 6 when y<50 then 8 when y<60 then 10 else 13 end
+      else 8+2*(y/10) end pts
+    from unnest(array['passing_td','rushing_td','receiving_td','return_td','defense_return_td','field_goal']) e
+    cross join generate_series(0,99) y
+   )
+   select 1 from expected left join public.scoring_rules t on t.rule_set_id=r and t.event_type=e and y between t.min_distance and coalesce(t.max_distance,999)
+   group by e,y,pts having count(t.points)<>1 or max(t.points)<>pts
+ ) then raise exception 'Distance mismatch';end if;
+ if exists(select * from (values ('extra_point',1),('two_point_conversion',4),('safety',5),('shutout',10)) f except select event_type,points from public.scoring_rules where rule_set_id=r) then raise exception 'Fixed points mismatch';end if;
  perform public.admin_approve_official_rules(r);
  perform public.admin_activate_season(s);
  perform set_config('ob_test.rules',r::text,true);
@@ -91,7 +105,7 @@ begin
  exception when others then if sqlerrm<>'Unavailable or scheduled' then raise;end if;end;
  -- Advance the synthetic fixture into its open window for submission tests.
  update ob_private.postseason_preference_windows set opens_at=now()-interval '2 hours',deadline_at=now()+interval '1 hour' where season_id=s;
- perform public.admin_approve_postseason_draft_order(s,entrants,'snake','Synthetic snake order');
+ perform public.admin_approve_postseason_draft_order(s,entrants,'fixed','Fixed order from original playoff letter');
 end $$;
 savepoint group_test;
 set local role authenticated;
@@ -99,7 +113,7 @@ do $$
 declare s uuid:=current_setting('ob_test.season')::uuid; j jsonb:=public.owner_draft_group(s); ids uuid[]; who text:=auth.uid()::text;
 begin
  select array_agg((p->>'participant_id')::uuid order by (p->>'draft_slot')::integer) into ids from jsonb_array_elements(j->'people') p;
- if j->>'gate' is distinct from 'ready' or j->>'available' is distinct from '10' or j->>'mode' is distinct from 'snake'
+ if j->>'gate' is distinct from 'ready' or j->>'available' is distinct from '10' or j->>'mode' is distinct from 'fixed'
   or j::text like '%test-%' or j::text like '%token_hash%' then raise exception 'Group preview';end if;
  perform set_config('request.jwt.claim.sub',gen_random_uuid()::text,true);
  begin perform public.owner_queue_draft_group(s,j,ids);raise exception 'Unauthorized';exception when insufficient_privilege then null;end;
@@ -227,11 +241,12 @@ begin
  if public.ob_claim_draft_receipt(s,now()-interval '1 minute') is not null then raise exception 'Duplicate claim';end if;
 end $$;
 reset role;
-update ob_private.postseason_preference_windows set deadline_at=now()-interval '1 minute',closed_at=now() where season_id=current_setting('ob_test.season')::uuid;
+update ob_private.postseason_preference_windows set deadline_at=now()-interval '1 minute' where season_id=current_setting('ob_test.season')::uuid;
 set local role authenticated;
 do $$
 declare s uuid:=current_setting('ob_test.season')::uuid; j jsonb;
 begin
+ perform public.admin_close_postseason_preferences(s);
  j:=public.admin_draft_communications(s);
  if (select count(*) from jsonb_array_elements(j->'people') x where x->>'receipt_status'='accepted')<>9 or (select count(*) from jsonb_array_elements(j->'people') x where x->>'receipt_status'='uncertain')<>1 then raise exception 'Wrong receipt outcomes';end if;
  if j->>'window' is distinct from 'Closed' or (select count(*) from jsonb_array_elements(j->'people') x where x->>'submitted'='true' and x->>'submitted_at' is not null)<>10
@@ -242,7 +257,7 @@ begin
  exception when others then if sqlerrm<>'Rankings already submitted' then raise;end if;end;
  j:=public.admin_simulate_postseason_draft(s);
  if j->>'assigned_count' is distinct from '90' or (select count(distinct x->>'candidate_id') from jsonb_array_elements(j->'picks') x)<>90 then raise exception 'Draft incomplete';end if;
- if j->'picks'->0->>'participant_id' is distinct from j->'picks'->19->>'participant_id' then raise exception 'Wrong snake order';end if;
+ if exists(select from generate_series(10,89) i where j->'picks'->i->>'participant_id' is distinct from j->'picks'->(i%10)->>'participant_id') then raise exception 'Wrong fixed order';end if;
  begin
   perform public.admin_approve_postseason_draft(s,j-'picks','Changed allocation');
   raise exception 'Changed allocation accepted';
@@ -260,7 +275,7 @@ begin
  if coalesce(jsonb_array_length(j),0)<>10 or j::text like '%@%' or j::text like '%token_hash%' or j::text like '%participant_id%' then raise exception 'Public roster privacy or availability';end if;
 end $$;
 reset role;
--- Synthetic bracket. Home team wins every game. Example yardage rates are test-only.
+-- Synthetic bracket. Home team wins every game. Original OB yardage rates.
 do $$
 declare s uuid:=current_setting('ob_test.season')::uuid; a uuid[]; g uuid;
  home integer[]:=array[1,3,5,7,9,11,1,5,9,11,1,9,1];
@@ -269,7 +284,7 @@ declare s uuid:=current_setting('ob_test.season')::uuid; a uuid[]; g uuid;
 begin
  r:=current_setting('ob_test.rules')::uuid;
  perform public.admin_approve_postseason_event_rules(s,r,'Test only');
- perform public.admin_approve_postseason_yardage_policy(s,25,10,10,'fractional','Test only');
+ perform public.admin_approve_postseason_yardage_policy(s,20,10,10,'fractional','Original OB playoff letter');
  select array_agg(id order by abbreviation) into a from public.nfl_teams;
  for i in 1..13 loop
   rnd:=case when i<=6 then 'wild_card' when i<=10 then 'divisional' when i<=12 then 'conference' else 'super_bowl' end;
@@ -280,24 +295,40 @@ begin
    select g,player_id,team_id from ob_private.postseason_pool where season_id=s and player_id is not null and team_id in (a[home[i]],a[away[i]]);
  end loop;
 end $$;
+savepoint letter_example;
+set local role authenticated;
+do $$
+declare s uuid:=current_setting('ob_test.season')::uuid; g uuid; home uuid; qb uuid; wr uuid; yards jsonb; events jsonb; points jsonb;
+begin
+ select id,home_team_id into strict g,home from public.nfl_games where season_id=s and external_game_id=s::text||'1';
+ select r.player_id into strict qb from public.nfl_game_rosters r join public.nfl_players p on p.id=r.player_id where r.game_id=g and r.team_id=home and p.position='QB' limit 1;
+ select r.player_id into strict wr from public.nfl_game_rosters r join public.nfl_players p on p.id=r.player_id where r.game_id=g and r.team_id=home and p.position='WR' limit 1;
+ select jsonb_agg(jsonb_build_object('player_id',player_id,'passing',case when player_id=qb then 242 else 0 end,'rushing',case when player_id=qb then 32 else 0 end,'receiving',case when player_id=wr then 15 else 0 end)) into yards from public.nfl_game_rosters where game_id=g;
+ select jsonb_agg(jsonb_build_object('external_id',e,'team_id',home,'player_id',pid,'event_type',e,'distance_yards',dist)) into events from (values ('passing_td',qb,15),('receiving_td',wr,15),('rushing_td',qb,1),('shutout',null::uuid,null::int)) v(e,pid,dist);
+ perform public.admin_import_reviewed_postseason_scoring(s,g,'fixture',12,0,yards,events,'Original QB scoring example');
+ points:=public.admin_preview_postseason_game_points(s,g);
+ if not exists(select from jsonb_array_elements(points->'players') x where (x->>'player_id')::uuid=qb and (x->>'yardage_points')::numeric=15.3 and (x->>'event_points')::numeric=14 and (x->>'total')::numeric=29.3) then raise exception 'QB example failed';end if;
+ if not exists(select from jsonb_array_elements(points->'players') x where (x->>'player_id')::uuid=wr and (x->>'total')::numeric=11.5) then raise exception 'Receiver scoring failed';end if;
+end $$;
+rollback to letter_example;
 set local role authenticated;
 do $$
 declare s uuid:=current_setting('ob_test.season')::uuid; athlete uuid; old_stats jsonb; revised jsonb; match record; yards jsonb; events jsonb; j jsonb; n integer:=0;
 begin
  for match in select id,home_team_id from public.nfl_games where season_id=s and external_game_id not like '%-evidence-%' order by kickoff_at loop
   n:=n+1;
-  select jsonb_agg(jsonb_build_object('player_id',player_id,'passing',25,'rushing',10,'receiving',10)) into yards from public.nfl_game_rosters where game_id=match.id;
+  select jsonb_agg(jsonb_build_object('player_id',player_id,'passing',20,'rushing',10,'receiving',10)) into yards from public.nfl_game_rosters where game_id=match.id;
   select jsonb_agg(jsonb_build_object('external_id',e,'event_type',e,'team_id',match.home_team_id)) into events from unnest(array['safety','shutout']) e;
   perform public.admin_import_reviewed_postseason_scoring(s,match.id,'fixture',2,0,yards,events,'Synthetic review');
   j:=public.admin_preview_postseason_game_points(s,match.id);
   perform public.admin_approve_postseason_game_points(s,match.id,j,'Synthetic approval');
   if n=1 then
    -- Reopen one game, correct one player, then reject both stale edits and stale approvals.
-   if jsonb_array_length(j->'players')=0 or exists(select from jsonb_array_elements(j->'players') x where (x->>'total')::numeric is distinct from 3) then raise exception 'Expected three yardage points';end if;
-   athlete:=(j#>>'{players,0,player_id}')::uuid;
+   if jsonb_array_length(j->'players')=0 or exists(select from jsonb_array_elements(j->'players') x join public.nfl_players pl on pl.id=(x->>'player_id')::uuid where (x->>'total')::numeric is distinct from case when pl.position='K' then 0 else 3 end) then raise exception 'Expected three yardage points';end if;
+   select (x->>'player_id')::uuid into strict athlete from jsonb_array_elements(j->'players') x join public.nfl_players pl on pl.id=(x->>'player_id')::uuid where (x->>'total')::numeric=3 and pl.position='QB' order by pl.name limit 1;
    old_stats:=public.admin_get_postseason_yardage_record(s,match.id,athlete);
    begin
-    perform public.admin_correct_postseason_yardage(s,match.id,athlete,old_stats,50,15,10,'fixture','Attempt before reopening');
+    perform public.admin_correct_postseason_yardage(s,match.id,athlete,old_stats,40,15,10,'fixture','Attempt before reopening');
     raise exception 'Approved game changed without reopening';
    exception when others then if sqlerrm<>'Approved postseason game locked' then raise;end if;end;
    begin
@@ -310,9 +341,9 @@ begin
     raise exception 'Reopened from stale preview';
    exception when others then if sqlerrm<>'Approved snapshot changed' then raise;end if;end;
    perform public.admin_reopen_postseason_game(s,match.id,j,'Practice yardage review');
-   perform public.admin_correct_postseason_yardage(s,match.id,athlete,old_stats,50,15,10,'fixture','Practice correction');
+   perform public.admin_correct_postseason_yardage(s,match.id,athlete,old_stats,40,15,10,'fixture','Practice correction');
    begin
-    perform public.admin_correct_postseason_yardage(s,match.id,athlete,old_stats,25,10,10,'fixture','Stale edit');
+    perform public.admin_correct_postseason_yardage(s,match.id,athlete,old_stats,20,10,10,'fixture','Stale edit');
     raise exception 'Stale correction accepted';
    exception when others then if sqlerrm<>'Statistics changed or missing' then raise;end if;end;
    begin
@@ -320,7 +351,7 @@ begin
     raise exception 'Approved from stale preview';
    exception when others then if sqlerrm<>'Preview changed' then raise;end if;end;
    revised:=public.admin_preview_postseason_game_points(s,match.id);
-   if revised is distinct from jsonb_set(jsonb_set(j,'{players,0,yardage_points}','4.5'),'{players,0,total}','4.5') then raise exception 'Incorrect point change';end if;
+   if revised is distinct from jsonb_set(j,'{players}',(select jsonb_agg(case when (x->>'player_id')::uuid=athlete then x||'{"yardage_points":4.5,"total":4.5}'::jsonb else x end order by ord) from jsonb_array_elements(j->'players') with ordinality a(x,ord))) then raise exception 'Incorrect point change';end if;
    perform public.admin_approve_postseason_game_points(s,match.id,revised,'Corrected game');
    j:=public.admin_preview_postseason_standings(s);
    perform public.admin_publish_postseason_standings(s,j,'Intermediate test');
@@ -350,6 +381,7 @@ begin
  if public.postseason_boards(2025)->'championship' is distinct from j or public.postseason_boards(2025)::text ~* 'participant_id|token_hash|email|@|player_id|season_id' or public.postseason_boards(1900)->>'rosters' is not null then raise exception 'Public snapshot mismatch';end if;
  if coalesce(jsonb_array_length(public.get_published_postseason_games(current_setting('ob_test.season')::uuid)),0)<>13 or coalesce(jsonb_array_length(j),0)<>10 or j::text like '%@%' or j::text like '%participant_id%' then raise exception 'Unsafe or missing championship';end if;
 end $$;
-select 'Ten receipts, 90 picks, rosters, 13 game approvals, corrected yardage, championship lock, intermediate and championship results passed' as result;
+select 'Scoring rules, 29.3 QB, ten receipts, 90 fixed picks, rosters, 13 game approvals, corrected yardage, championship lock, intermediate and championship results passed' as result;
 rollback;
+
 

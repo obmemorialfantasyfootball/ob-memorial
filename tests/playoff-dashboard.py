@@ -11,6 +11,7 @@ with sync_playwright() as pw:
  for width in [390,1366]:
   page=browser.new_page(viewport={'width':width,'height':890})
   page.set_default_timeout(4500)
+  totals=dict(approved_games=12,standings=[dict(participant_name='Practice '+str(i),participant_id=str(uuid.uuid4()),total=100-i,provisional_rank=i) for i in range(1,11)],publishable=False)
   calls=[];errors=[];r['scoring_approved']=False
   def route(rt):
    req=rt.request
@@ -23,6 +24,11 @@ with sync_playwright() as pw:
     'admin_get_postseason_scoring_requirements':r,'postseason-nfl-retrieval':v,
     'admin_preview_postseason_game_points':scores,
     'admin_get_postseason_yardage_record':dict(player_id=pid,season_id=s,game_id=g,passing=50,rushing=0,receiving=0)}.get(key,[])
+   if key=='admin_preview_postseason_standings':data=totals
+   if key in ('admin_publish_postseason_standings','admin_publish_postseason_championship'):
+    assert req.post_data_json==dict(p_season=s,p_expected=totals,p_reason='Practice publication')
+   if key=='admin_approve_postseason_yardage_policy':
+    assert req.post_data_json==dict(p_season=s,p_pass=20,p_rush=10,p_receive=10,p_rounding='fractional',p_reason='Original letter rehearsal')
    if key=='admin_import_reviewed_postseason_scoring':
     body=req.post_data_json
     assert len(body['p_events'])==7 and len(body['p_yardage'])==len(r['roster'])
@@ -40,6 +46,20 @@ with sync_playwright() as pw:
   page.click('nav button:text-is("Postseason")')
   page.locator('#content select').nth(0).select_option(s)
   page.locator('#content select').nth(1).select_option(g)
+  guide=page.locator('.playoff-guide')
+  guide.locator('summary').click()
+  assert '29.3 points' in guide.inner_text()
+  assert guide.locator('button').count()==15
+  for jump in guide.locator('button').all():
+   jump.click()
+   assert jump.inner_text()=='Go to control',jump.get_attribute('aria-label')
+  assert not any(k.startswith(('admin_approve','admin_publish','owner_queue')) for k in calls)
+  guide.locator('summary').click()
+  policy=page.locator('form').filter(has=page.get_by_role('heading',name='Approve yardage policy'))
+  assert [policy.locator('[name='+k+']').input_value() for k in ('pass','rush','receive','rounding')]==['20','10','10','fractional']
+  policy.locator('[name=reason]').fill('Original letter rehearsal')
+  policy.get_by_role('button').click()
+  policy.get_by_text('Completed.',exact=False).wait_for()
   click=lambda text:page.get_by_role('button',name=text,exact=True).click()
   click('Retrieve NFL statistics for review')
   page.get_by_text('LAC 3 at NE 16',exact=True).wait_for()
@@ -89,5 +109,21 @@ with sync_playwright() as pw:
   for label,value in [('Passing','75'),('Receiving','0'),('Rushing','0'),('Source','Test'),('Reason','Practice')]:f.get_by_label(label).fill(value)
   click('Correct player yardage');f.get_by_text('Completed.',exact=False).wait_for()
   assert not errors and 'admin_correct_postseason_yardage' in calls and not any('publish' in k for k in calls)
+  click('Preview final championship for publication')
+  page.get_by_text('Approve all 13 games before publishing',exact=False).wait_for()
+  totals['approved_games']=13
+  totals['standings'][1].update(provisional_rank=1,total=99)
+  click('Preview final championship for publication')
+  page.get_by_text('First place is tied.',exact=False).wait_for()
+  assert not any('publish' in k for k in calls)
+  totals['standings'][1].update(provisional_rank=2,total=98)
+  for preview,approve in [('Preview standings for public update','Publish standings and game results'),('Preview final championship for publication','Publish final championship')]:
+   click(preview)
+   page.get_by_role('button',name=approve,exact=True).wait_for()
+   assert totals['standings'][0]['participant_id'] not in page.inner_text('body')
+   page.locator('input[aria-label="Approval reason"]').fill('Practice publication')
+   click(approve)
+   page.get_by_text('Completed. Refresh the preview to verify.',exact=True).wait_for()
+  assert [k for k in calls if 'publish' in k]==['admin_publish_postseason_standings','admin_publish_postseason_championship'] and not errors
   page.close();print(width,'review, missing yards, import, approval, reopening, correction passed')
  browser.close()

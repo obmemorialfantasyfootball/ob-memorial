@@ -1,3 +1,4 @@
+import {guide} from './playoff-guide.mjs';
 import {namedPoints} from './playoff-review.mjs';
 import {renderDraftGroup} from './draft-group.mjs';
 import {renderWildCard} from './wild-card.mjs';
@@ -18,6 +19,7 @@ export async function renderPostseason({panel,seasons,games,teams,access,rpc,aut
  const make=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e};
  const select=(label,items)=>{const l=make('label',label),s=make('select');for(const [v,t] of [['','Choose…'],...items]){const o=make('option',t);o.value=v;s.append(o)}l.append(s);panel.append(l);return s};
  const season=select('Season',seasons.map(s=>[s.id,`${s.year} — ${s.name}`]));const game=select('Playoff game (must be approved in backend)',[]);const codes=new Map(teams.map(t=>[t.id,t.abbreviation]));
+ if(access.role==='owner')guide(panel);
  if(access.role==='owner')renderRankingPlan({panel,season,rpc,authorize,current,invalidate});
  if(access.role==='owner')renderDraftGroup({panel,season,authorize,rpc,current,invalidate});
  if(access.role==='owner')renderWildCard({panel,season,rpc,authorize,current,invalidate,games,game,request});
@@ -31,6 +33,20 @@ export async function renderPostseason({panel,seasons,games,teams,access,rpc,aut
  out.replaceChildren(qualificationTable(state));
  if(!state.ready)return;
  reason.value='';
+}else if(name==='admin_preview_postseason_standings'){
+ const rows=result.standings,games=result.approved_games;
+ if(!Array.isArray(rows)||!Number.isInteger(games)||games<0||games>13)throw Error('Refresh the standings.');
+ out.replaceChildren(make('h3',games+' of 13 games approved'),renderResult(rows.map(x=>({rank:x.provisional_rank,participant:x.participant_name,points:x.total}))));
+ reason.value='';
+ if(approval){
+  if(rows.length!==10||!games){out.append(make('p','Review all ten rosters and at least one approved game before publication.'));return}
+  if(approval===publicationActions.championship){
+   if(games!==13){out.append(make('p','Approve all 13 games before publishing the championship.'));return}
+   const leaders=rows.filter(x=>x.provisional_rank===1);
+   if(leaders.length!==1){out.append(make('p','First place is tied. Championship publication is blocked pending a ruling.'));return}
+   out.append(make('strong','Champion pending publication · '+leaders[0].participant_name),make('p','Publish the latest standings and game results first. Final publication locks scoring changes.'));
+  }
+ }
 }else if(name==='admin_simulate_postseason_draft'){
  if(result.status==='preferences_exhausted'){
   out.textContent='No remaining ranked '+result.position+' in round '+result.round+', turn '+result.turn+'. '+result.assigned_count+' picks simulated. Approval is blocked.';return;

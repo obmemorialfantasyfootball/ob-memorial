@@ -62,3 +62,12 @@
 .yardage-fields span,.yardage-fields input{display:block;margin:6px 0 0;width:100%;min-width:0;padding:9px 5px;font-size:16px}
 .yardage-fields span{background:#eef3f7;border-radius:5px}
 .yardage-check [hidden]{display:none!important}
+.playoff-guide{margin:18px 0;border:1px solid #cdd8e3;border-radius:12px;padding:16px;line-height:1.5}
+.playoff-guide summary{cursor:pointer;font-weight:750;color:#172e49}
+.playoff-guide section{background:#f0f5f9;padding:12px;border-radius:8px}
+.playoff-guide ol{padding-left:24px}
+.playoff-guide li{padding:10px 0;border-bottom:1px solid #dde4ec}
+.playoff-guide p{margin:6px 0 10px}
+.playoff-guide button{margin:0;padding:8px 12px}
+.playoff-guide a{color:#154e78}
+#content [tabindex="-1"]:focus{outline:3px solid #bf821a;outline-offset:3px}

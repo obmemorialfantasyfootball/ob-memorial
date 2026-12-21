@@ -78,3 +78,23 @@
 .yardage-choice button{width:100%;padding:8px 4px}
 .yardage-check input:placeholder-shown{border:2px solid #a25c0e;background:#fff7e9}
 @media(max-width:550px){.yardage-fields:has(.yardage-choice){grid-template-columns:1fr}}
+.score-sheet .bonus-review{padding:14px;background:#e6f4ee;border-left:4px solid #14523f}
+.sheet-tools{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:14px}
+.sheet-tools input{width:min(100%,260px)}
+.sheet-tools p{margin:4px}
+.score-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,345px),1fr));gap:16px;align-items:start}
+.score-groups section{border:1px solid #d5dde7;border-radius:9px;overflow:hidden}
+.score-groups h2{margin:0;padding:10px;background:#20354f;color:white;font-size:1rem}
+.score-groups section>div{display:grid;grid-template-columns:1fr 28px auto;gap:6px;padding:9px;border-top:1px solid #e1e6ef;align-items:center}
+.score-groups strong{font-variant-numeric:tabular-nums;text-align:right;color:#10513d}
+.score-sheet small{color:#47576b;margin-top:3px}
+.score-sheet a{color:#215786;font-size:.85rem;padding:4px}
+@media print{
+body:has(.score-sheet) :is(header,nav,#logout,.sheet-tools,.score-sheet a){display:none}
+body:has(.score-sheet) :is(main,#content){padding:0;overflow:visible}
+.score-sheet,.score-sheet small{font-size:9pt}
+.score-groups{display:block;columns:2;column-gap:12pt}
+.score-groups section{break-inside:avoid;margin-bottom:6pt}
+.score-groups h2{background:white;color:black;font-size:10pt;padding:3pt}
+.score-groups section>div{padding:2pt 4pt}
+}

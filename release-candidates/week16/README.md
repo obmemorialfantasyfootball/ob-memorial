@@ -20,3 +20,9 @@
 Public NFL schedule: https://media.nfl.com/news-and-releases/nfl-finalizes-network-assignments-for-week-16
 Week 16 kicker projections: https://fantasyfootballcalculator.com/rankings/kicker
 Practice publication: ob-admin-preview main commit de3bfcef5e766fca2a926ff88e6b31ef71e6772b.
+
+## December 22 owner rehearsal update
+- Owner successfully completed the hosted practice sheet on a phone. The December 22 early-week availability recheck identified Bijan Robinson as day-to-day (Falcons official report); final game status is not yet known. No draft substitutions were made.
+- A transactional rehearsal of the actual staged Week 16 wrote one owner test entry, 14 picks, bonus prediction 42 and one confirmation job. Claim, exact receipt extraction, duplicate-claim rejection and recorded outcome all passed; rolled back completely.
+- The genuine authenticated Gmail worker processed a one-time, owner-only fixture built from that database receipt. Gmail accepted delivery at 6:31 PM Eastern; actual inbox verified the receipt identifier, each of 14 selections and the bonus. Test message explicitly labeled test-only; it did not create a valid entry. The isolated test RPC was revoked and expired; original disabled Gmail edge source restored exactly (v12). No scheduler activation or real participant emails. Database confirmed zero entries/queue and both season/week still draft. The public gateway and site remain unchanged.
+- Remaining go-live gates: confirm the actual human verification flow from the owner phone, review pending injury status and final group choices, establish separate private family handling, obtain explicit approval, then publish/enable live weekly intake and schedule real confirmations. Test does not certify the full live browser-to-gateway path or delivery to external email domains.

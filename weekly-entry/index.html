@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EjSNsJqQMWLp+FnynXNlFhO/nn6BUdslhDse6BVYsrw=' https://challenges.cloudflare.com; style-src 'unsafe-inline'; frame-src https://challenges.cloudflare.com; connect-src https://tzjxlyllodwhuypzmmfa.supabase.co https://challenges.cloudflare.com; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OB Memorial — Week 16 Entry</title><style>*{box-sizing:border-box}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NjbOPzuBrezaJWs8INr6yryRi34qcYy9aNM7xuRuu9Q=' https://challenges.cloudflare.com; style-src 'unsafe-inline'; frame-src https://challenges.cloudflare.com; connect-src https://tzjxlyllodwhuypzmmfa.supabase.co https://challenges.cloudflare.com; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OB Memorial — Week 16 Entry</title><style>*{box-sizing:border-box}
 :root{--navy:#102941;--gold:#ffca73;--line:#d3dce2}
 body{margin:0;background:#f2f4f6;color:var(--navy);font:16px/1.5 system-ui,sans-serif}
 header{background:#0e2439;color:white}
@@ -32,6 +32,8 @@ button:disabled,select:disabled{opacity:.6;cursor:default}
 #back,#finish{background:white;color:var(--navy);border-color:var(--line);margin-right:10px}
 #status,#message,#intro,.notice,#progress{color:#465d72;overflow-wrap:anywhere}
 #progress{font-weight:700;margin:12px 0}
+.name-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:400px){.name-fields{grid-template-columns:1fr;gap:0}}
 .filters,#groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 fieldset{min-width:0;border:0;margin:0;padding:0}
 #bonus{background:#fff6e5;padding:16px;border-radius:10px;margin:20px 0 8px}#bonus label{margin:0}
@@ -105,7 +107,7 @@ body[data-page=draft] #jump{display:grid;grid-template-columns:minmax(0,1fr) aut
 #finder form{display:flex;flex-wrap:wrap;gap:10px}
 #finder form label{width:100%}
 @media(max-width:380px){#jump button{font-size:14px;padding-inline:8px}#finder{padding:14px}}
-</style></head><body data-page="entry"><main><section class="card"><p class="notice">Practice picks stay on this device. They won’t enter you in the contest.</p><button id="practice" type="button" hidden>Try the Week 16 practice sheet</button><label for="week">Competition week</label><select id="week"><option value="">Choose a competition</option></select><p id="status" role="status" aria-live="polite"></p></section><form class="card" id="entry" hidden><h2 id="heading"></h2><p id="deadline"></p><div id="identity"><label for="name">Participant name</label><input id="name" required maxlength="150" autocomplete="name"><label for="email">Email address</label><input id="email" type="email" required maxlength="254" autocomplete="email"></div><p id="progress" aria-live="polite"></p><div id="groups"></div><div id="bonus"></div><button>Review entry</button></form><section class="card" id="review" hidden><h2>Review your entry</h2><div id="summary"></div><button id="back">Edit selections</button><div id="challenge"></div><button id="send" disabled>Submit entry</button><p id="submitStatus" role="status"></p></section><section class="card" id="receipt" hidden><h2>Entry received</h2><p>Confirmation number</p><p id="confirmation"></p><p>Save this receipt before leaving this page.</p><div id="accepted"></div><button id="print" type="button">Print or save PDF</button><button id="finish" type="button">Clear receipt and start over</button></section></main><script>const pages=[
+</style></head><body data-page="entry"><main><section class="card"><p class="notice">Practice picks stay on this device. They won’t enter you in the contest.</p><button id="practice" type="button" hidden>Try the Week 16 practice sheet</button><label for="week">Competition week</label><select id="week"><option value="">Choose a competition</option></select><p id="status" role="status" aria-live="polite"></p></section><form class="card" id="entry" hidden><h2 id="heading"></h2><p id="deadline"></p><div id="identity"><div class="name-fields"><div><label for="firstName">First name</label><input id="firstName" required maxlength="149" autocomplete="given-name" autocapitalize="words"></div><div><label for="lastName">Last name</label><input id="lastName" required maxlength="149" autocomplete="family-name" autocapitalize="words"></div></div><label for="email">Email address</label><input id="email" type="email" required maxlength="254" autocomplete="email"></div><p id="progress" aria-live="polite"></p><div id="groups"></div><div id="bonus"></div><button>Review entry</button></form><section class="card" id="review" hidden><h2>Review your entry</h2><div id="summary"></div><button id="back">Edit selections</button><div id="challenge"></div><button id="send" disabled>Submit entry</button><p id="submitStatus" role="status"></p></section><section class="card" id="receipt" hidden><h2>Entry received</h2><p>Confirmation number</p><p id="confirmation"></p><p>Save this receipt before leaving this page.</p><div id="accepted"></div><button id="print" type="button">Print or save PDF</button><button id="finish" type="button">Clear receipt and start over</button></section></main><script>const pages=[
  ['entry','Weekly entry','Weekly entry','Make one pick in each of 14 groups, then predict the Sunday night score.'],
  ['results','Standings','Results & standings','Follow weekly scores, playoff rosters and the race for the championship.'],
  ['draft','Draft','Postseason draft','Set your roster priorities and rank the players at each position.']
@@ -144,18 +146,30 @@ async function rpc(name,args={}){const r=await fetch(`${config.url}/rest/v1/rpc/
 function el(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
 function option(value,label){const e=el('option',label);e.value=value;return e}
 function progress(){const n=[...$('groups').querySelectorAll('select')].filter(x=>x.value).length;$('progress').textContent=`${n} of 14 selections completed`}
+function clearNameErrors(){for(const id of ['firstName','lastName'])$(id).setCustomValidity('')}
+for(const id of ['firstName','lastName'])$(id).addEventListener('input',clearNameErrors);
+function participantName(){
+ const first=$('firstName'),last=$('lastName');
+ const a=first.value.trim(),b=last.value.trim();
+ clearNameErrors();
+ if(!a){first.setCustomValidity('Enter your first name.');first.reportValidity();return null}
+ if(!b){last.setCustomValidity('Enter your last name.');last.reportValidity();return null}
+ const name=a+' '+b;
+ if(name.length>150){last.setCustomValidity('First and last name together must be 150 characters or fewer.');last.reportValidity();return null}
+ return name;
+}
 function render(data){
  if(Array.isArray(data?.groups)){
   data.groups=data.groups.map(g=>({...g,group_number:g.group_number??g.number})).sort((a,b)=>a.group_number-b.group_number);
   if(data.groups.some((g,i)=>g.group_number!==i+1))throw Error('Check the weekly group numbers with the organizer.');
  }
 if(!data||!Array.isArray(data.groups)||data.groups.length!==14||data.groups.some(g=>g.required_picks!==1||!g.options?.length)||data.bonus_questions?.length!==1)throw Error('This competition is not ready for entry');current=data;
- $('identity').hidden=$('name').disabled=$('email').disabled=!!data.practice;
+ $('identity').hidden=$('firstName').disabled=$('lastName').disabled=$('email').disabled=!!data.practice;
  $('send').textContent=data.practice?'Create practice receipt':'Submit entry';
  $('receipt').querySelector('h2').textContent=data.practice?'Practice receipt · No entry submitted':'Entry received';
  $('heading').textContent=data.name||'Weekly entry';$('deadline').textContent=data.deadline_at?'Deadline: '+new Date(data.deadline_at).toLocaleString('en-US',{timeZone:'America/New_York',timeZoneName:'short'}):'';$('groups').replaceChildren();$('bonus').replaceChildren();for(const g of [...data.groups].sort((a,b)=>a.group_number-b.group_number)){const f=el('fieldset');f.append(el('legend',`Group ${g.group_number??g.number} — ${g.label}`));const s=el('select');s.required=true;s.dataset.group=g.id;s.setAttribute('aria-label',`Group ${g.group_number??g.number} selection`);s.append(option('','Choose one'));for(const o of g.options)s.append(option(o.id,[o.name,o.position,o.team_abbreviation].filter(Boolean).join(' · ')));s.addEventListener('change',progress);f.append(s);$('groups').append(f)}const b=data.bonus_questions[0];const l=el('label',b.prompt);l.htmlFor='prediction';const input=el('input');Object.assign(input,{id:'prediction',type:'number',min:'0',max:'999',step:'1',required:true});$('bonus').append(l,input);progress();$('entry').hidden=false}
 $('week').addEventListener('change',async()=>{const n=++generation;current=null;pending=null;clearDetails();resetChallenge();$('receipt').hidden=true;$('entry').hidden=true;$('review').hidden=true;if(!$('week').value){status('');return}if($('week').value==='practice'){render(sampleWeek());status('Choose one option in each group. No name or email needed.');return}status('Loading competition…');try{const d=await rpc('get_open_entry_form',{p_week_id:$('week').value});if(n!==generation)return;render(d);status('')}catch(e){if(n===generation)status(e.message)}});
-$('entry').addEventListener('submit',e=>{e.preventDefault();if(!current||!$('entry').reportValidity())return;if(!current.practice&&!$('name').value.trim()){status('Enter a participant name.');$('name').focus();return}status('');const d=el('dl');const add=(k,v)=>d.append(el('dt',k),el('dd',v));if(!current.practice){add('Name',$('name').value.trim());add('Email',$('email').value.trim())}for(const s of $('groups').querySelectorAll('select'))add(s.getAttribute('aria-label'),s.selectedOptions[0].textContent);add('Bonus prediction',$('prediction').value);pending={week:$('week').value,name:$('name').value.trim(),email:$('email').value.trim(),options:[...$('groups').querySelectorAll('select')].map(s=>s.value),bonus:{[current.bonus_questions[0].id]:Number($('prediction').value)}};$('summary').replaceChildren(d);prepareChallenge();$('entry').hidden=true;$('review').hidden=false;$('review').scrollIntoView()});$('back').onclick=()=>{pending=null;resetChallenge();$('review').hidden=true;$('entry').hidden=false};
+$('entry').addEventListener('submit',e=>{e.preventDefault();if(!current||!$('entry').reportValidity())return;const name=current.practice?'Practice participant':participantName();if(name===null)return;status('');const d=el('dl');const add=(k,v)=>d.append(el('dt',k),el('dd',v));if(!current.practice){add('Name',name);add('Email',$('email').value.trim())}for(const s of $('groups').querySelectorAll('select'))add(s.getAttribute('aria-label'),s.selectedOptions[0].textContent);add('Bonus prediction',$('prediction').value);pending={week:$('week').value,name,email:$('email').value.trim(),options:[...$('groups').querySelectorAll('select')].map(s=>s.value),bonus:{[current.bonus_questions[0].id]:Number($('prediction').value)}};$('summary').replaceChildren(d);prepareChallenge();$('entry').hidden=true;$('review').hidden=false;$('review').scrollIntoView()});$('back').onclick=()=>{pending=null;resetChallenge();$('review').hidden=true;$('entry').hidden=false};
 (async()=>{try{const weeks=await rpc('get_open_contests');const w=weeks.find(w=>w.week_id==='30264a9b-51ba-4dbd-ac0d-ef941172b251');if(w){$('week').append(option(w.week_id,`${w.season} · ${w.name}`));$('week').value=w.week_id;$('week').dispatchEvent(new Event('change'))}else status('Week 16 entries are closed.')}catch(e){status('The entry sheet is temporarily unavailable. Please try again shortly.')}})();
 
 $('practice').onclick=()=>{
@@ -202,6 +216,7 @@ async function prepareChallenge(){
 if(enabled())document.querySelector('.notice').textContent='One entry per email address each week. Review all 14 picks and your bonus before submitting.';
 function clearDetails(){
  $('entry').reset();
+ clearNameErrors();
  $('summary').replaceChildren();
  $('confirmation').textContent='';
  $('accepted').replaceChildren();

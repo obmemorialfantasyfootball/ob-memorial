@@ -1,0 +1,261 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-EjSNsJqQMWLp+FnynXNlFhO/nn6BUdslhDse6BVYsrw=' https://challenges.cloudflare.com; style-src 'unsafe-inline'; frame-src https://challenges.cloudflare.com; connect-src https://tzjxlyllodwhuypzmmfa.supabase.co https://challenges.cloudflare.com; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OB Memorial — Week 16 Entry</title><style>*{box-sizing:border-box}
+:root{--navy:#102941;--gold:#ffca73;--line:#d3dce2}
+body{margin:0;background:#f2f4f6;color:var(--navy);font:16px/1.5 system-ui,sans-serif}
+header{background:#0e2439;color:white}
+.bar,main{width:min(920px,92%);margin:auto}
+.bar,.brand,nav,.hero{display:flex;align-items:center}
+.bar,.hero{justify-content:space-between}
+.brand{gap:12px;font-size:19px;font-weight:800;line-height:1.2}
+.brand b{border:2px solid var(--gold);border-radius:50%;color:var(--gold);padding:8px 5px;font:bold italic 21px Georgia}
+.brand small,.eyebrow{text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:700;display:block;color:var(--gold);margin-top:3px}
+nav{gap:22px}
+nav a{color:#d9e4ec;text-decoration:none;padding:25px 3px 21px;border-bottom:4px solid transparent;font-weight:650}
+nav a:hover,nav a[aria-current]{color:var(--gold);border-color:currentColor}
+main{padding:32px 0 80px}
+.hero{position:relative;background:linear-gradient(110deg,#142f49,#204768);border-radius:18px;padding:32px 38px;color:white;overflow:hidden}
+.hero div{max-width:480px;z-index:1}
+.hero svg{width:29%;flex:none}
+h1,h2,p{margin:0}
+h1{font:700 clamp(30px,5vw,46px)/1.12 Georgia,serif;margin:10px 0}
+.hero p{color:#e2ecf5}
+.card,#lists section{margin-top:20px;padding:clamp(18px,4vw,34px);border:1px solid #dde3e8;background:white;border-radius:16px;box-shadow:0 4px 14px #11283c06;scroll-margin-top:90px}
+.card p,.card label,select,.card button,dt{margin-top:12px}
+.card p:first-child,.filters label{margin-top:0}
+.card p:empty{display:none}
+label,legend,dt{font-weight:700}label{display:block}
+select,input,button{font:inherit;color:inherit;min-height:46px;padding:10px 12px;border:1px solid #acbccb;border-radius:8px;background:white;max-width:100%}
+select,input:not([type=checkbox]){display:block;width:100%;margin-top:6px;text-overflow:ellipsis}
+button{cursor:pointer;background:var(--navy);color:white;border-color:transparent;font-weight:700;padding-inline:22px}
+button:hover:enabled{filter:brightness(1.18)}
+button:disabled,select:disabled{opacity:.6;cursor:default}
+#practice,#practiceDraft{background:var(--gold);color:#12273b;margin:16px 0 8px}
+#back,#finish{background:white;color:var(--navy);border-color:var(--line);margin-right:10px}
+#status,#message,#intro,.notice,#progress{color:#465d72;overflow-wrap:anywhere}
+#progress{font-weight:700;margin:12px 0}
+.filters,#groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+fieldset{min-width:0;border:0;margin:0;padding:0}
+#bonus{background:#fff6e5;padding:16px;border-radius:10px;margin:20px 0 8px}#bonus label{margin:0}
+#confirmation,dd{overflow-wrap:anywhere}dd{margin:0}
+#board{margin-top:18px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:12px 7px;border-bottom:1px solid var(--line)}
+th:nth-child(2){text-align:left;overflow-wrap:anywhere}
+thead{background:var(--navy);color:white}tbody tr.leader{background:#fff5df}td:last-child{font-weight:bold}
+#jump{position:sticky;top:0;background:#f2f4f6;padding:10px 0;z-index:2}
+#jump label{display:flex;align-items:center;gap:14px;white-space:nowrap}
+#position{width:min(280px,72%);margin:0}
+ol{padding-left:2em}li{margin:9px 0}li::marker{font-weight:700}
+#lists select{display:inline-block;width:calc(100% - 54px);margin:0}
+li button{width:46px;margin-left:8px;padding:0;vertical-align:middle}
+input[type=checkbox]{min-height:0;width:20px;height:20px;vertical-align:middle}
+:focus-visible{outline:3px solid #bf7812;outline-offset:3px}
+[hidden]{display:none!important}
+@media(max-width:640px){
+ .bar{flex-direction:column;padding-top:15px}
+ nav{justify-content:space-evenly;width:100%;gap:6px;font-size:14px}nav a{padding:15px 0 10px}
+ main{padding-top:16px}.hero{padding:20px}.hero svg{position:absolute;right:-5px;top:0;width:84px}
+ .hero p{font-size:15px}.eyebrow{letter-spacing:1px;font-size:10px}
+ .card,#lists section{margin-top:14px}
+ #groups,.filters{grid-template-columns:1fr}
+ button{width:100%}
+ #board{margin-inline:-12px}th,td{padding:10px 3px;font-size:13px}
+}
+@media print{
+ body{background:white;color:black;font-size:10pt}
+ body:has(#receipt:not([hidden])) main>:not(#receipt),header,button{display:none!important}
+ main,#receipt{width:100%;padding:0;border:0;box-shadow:none;margin:0}
+ #accepted dl{display:grid;grid-template-columns:32% 68%;gap:4px}
+ dt,dd{margin:0}
+}
+body[data-page=draft] #actions,body[data-page=draft] #lists section{scroll-margin-top:88px}
+#draftReview{overflow-wrap:anywhere;margin-bottom:18px}
+#draftReview details{border-bottom:1px solid var(--line)}
+#draftReview summary{padding:12px 0;font-weight:650;cursor:pointer}
+#draftFeedback:empty{display:none}
+#draftFeedback{padding:12px;background:#fff6e5;border-radius:8px}
+body[data-page=draft] #confirmation{display:block;background:#eef3f7;padding:14px;border-radius:10px;font-variant-numeric:tabular-nums}
+.stages{display:grid;grid-template-columns:1fr 1fr;background:#edf2f6;padding:4px;border-radius:12px;margin-bottom:18px}
+.stages button{padding:9px 3px;margin:0;font-size:15px}
+.stages button[aria-pressed=false]{background:transparent;color:var(--navy)}
+#board.playoffs{margin-inline:0;overflow-wrap:anywhere}
+.playoffs h2{font-size:20px;margin:20px 0 10px}
+.playoffs details{border-bottom:1px solid var(--line)}
+.playoffs summary{font-weight:700;padding:14px 4px;cursor:pointer}
+.playoffs summary:hover{background:#edf2f6}
+.playoffs .winner{padding:18px 22px;border-radius:12px;background:var(--navy);color:white;border-left:5px solid var(--gold)}
+.winner strong{color:var(--gold);font-size:13px;text-transform:uppercase;letter-spacing:1px}
+.winner h2{margin:4px 0;font-size:26px}
+#refreshPlayoffs{margin-top:20px}
+body[data-page=draft] #jump{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;border-bottom:1px solid var(--line)}
+#jump #position{width:100%;padding-inline:8px}
+#jump button,#finder button{margin:0;width:auto;padding-inline:12px}
+#findPlayer{background:var(--gold);color:var(--navy)}
+#undoMove,#finder .close,#finder .secondary{background:white;color:var(--navy);border-color:var(--line)}
+#moveNotice{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#lists li.moved select{border:2px solid #a36405;background:#fff6e3}
+#lists h2+p{font-size:15px;margin:6px 0;color:#405873}
+#finder{color:var(--navy);padding:20px;border:0;border-radius:18px;width:min(500px,95vw);max-height:90dvh;overflow:auto}
+#finder::backdrop{background:#0a2038a8}
+#finder>div:first-child,#finder .matches>button{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#finder [role=status]{margin:12px 0;font-size:15px}
+#finder .matches{max-height:45dvh;overflow:auto;overscroll-behavior:contain}
+#finder .matches>button{width:100%;text-align:left;padding:12px 4px;color:var(--navy);border-radius:0;background:white;border-top:1px solid var(--line)}
+#finder .matches>button:hover{background:#f3f6fa}
+#finder strong{white-space:nowrap;font-size:14px;background:#edf3f8;border-radius:6px;padding:4px}
+#finder form{display:flex;flex-wrap:wrap;gap:10px}
+#finder form label{width:100%}
+@media(max-width:380px){#jump button{font-size:14px;padding-inline:8px}#finder{padding:14px}}
+</style></head><body data-page="entry"><main><section class="card"><p class="notice">Practice picks stay on this device. They won’t enter you in the contest.</p><button id="practice" type="button" hidden>Try the Week 16 practice sheet</button><label for="week">Competition week</label><select id="week"><option value="">Choose a competition</option></select><p id="status" role="status" aria-live="polite"></p></section><form class="card" id="entry" hidden><h2 id="heading"></h2><p id="deadline"></p><div id="identity"><label for="name">Participant name</label><input id="name" required maxlength="150" autocomplete="name"><label for="email">Email address</label><input id="email" type="email" required maxlength="254" autocomplete="email"></div><p id="progress" aria-live="polite"></p><div id="groups"></div><div id="bonus"></div><button>Review entry</button></form><section class="card" id="review" hidden><h2>Review your entry</h2><div id="summary"></div><button id="back">Edit selections</button><div id="challenge"></div><button id="send" disabled>Submit entry</button><p id="submitStatus" role="status"></p></section><section class="card" id="receipt" hidden><h2>Entry received</h2><p>Confirmation number</p><p id="confirmation"></p><p>Save this receipt before leaving this page.</p><div id="accepted"></div><button id="print" type="button">Print or save PDF</button><button id="finish" type="button">Clear receipt and start over</button></section></main><script>const pages=[
+ ['entry','Weekly entry','Weekly entry','Make one pick in each of 14 groups, then predict the Sunday night score.'],
+ ['results','Standings','Results & standings','Follow weekly scores, playoff rosters and the race for the championship.'],
+ ['draft','Draft','Postseason draft','Set your roster priorities and rank the players at each position.']
+];
+const postseasonOnly=document.body.dataset.contest==='postseason';
+if(postseasonOnly){
+ pages[0]=['home','Home'];
+ pages[1]=['results','Standings','Playoff standings','Check your drafted roster, game scores and championship standings.'];
+}
+const active=document.body.dataset.page;
+const page=pages.find(p=>p[0]===active);
+const header=document.createElement('header');
+header.innerHTML=`<div class="bar"><div class="brand"><b>OB</b><span>OB Memorial<small>Fantasy Football</small></span></div>
+<nav aria-label="Participant pages">${pages.map(([key,label])=>`<a href="${key==='entry'?'./':key==='results'?'../': '../postseason/draft.html'}" ${key===active?'aria-current="page"':''}>${label}</a>`).join('')}</nav></div></header>`;
+document.body.prepend(header);
+const hero=document.createElement('section');
+hero.className='hero';
+hero.innerHTML=`<div><span class="eyebrow">${postseasonOnly?'OB Memorial · Postseason':(active==='draft'?'Postseason':'Regular season')+' · Week 16'}</span><h1>${page[2]}</h1><p>${page[3]}</p></div>
+<svg viewBox="0 0 250 160" aria-hidden="true" fill="none">
+<g stroke="#f3c76a" stroke-width="2"><path d="M20 116h63M40 126h38M8 106h48M179 32h48M185 22h22" opacity=".56"/>
+<g transform="rotate(-28 132 80)">
+<path d="M42 80Q132 -20 222 80Q132 180 42 80Z" fill="#efb75b" stroke="#ffda8e" stroke-width="4"/>
+<path d="M44 80Q132 108 220 80Q132 176 44 80" fill="#d78c38" stroke="none"/>
+<path d="M78 50Q57 80 78 110M186 50Q207 80 186 110" stroke="#fff4d9" stroke-width="10"/>
+<path d="M99 69Q132 59 165 69M108 60l3 14m12-17 1 14m16-14-1 14m16-11-3 14" stroke="#152d43" stroke-width="5" stroke-linecap="round"/>
+</g></g></svg>`;
+document.querySelector('main').prepend(hero);
+
+// Only a publishable key may be placed here. Never use a service-role key.
+const config={url:'https://tzjxlyllodwhuypzmmfa.supabase.co',submissionEnabled:true,endpoint:'https://tzjxlyllodwhuypzmmfa.supabase.co/functions/v1/ob-weekly-entry',turnstileSiteKey:'0x4AAAAAAG4ATybjFsKi3rL1',key:'sb_publishable_O9ZwOZKKIfMOiKSK9joPyA_UGNSNpMW'};
+
+function sampleWeek(){return {"practice":true,"name":"Week 16 · Practice","deadline_at":"2026-12-27T18:00:00Z","groups":[{"group_number":1,"id":"practice-group-1","label":"QB","required_picks":1,"options":[{"id":"practice-1-1","name":"Brock Purdy","position":"QB","team_abbreviation":"SF"},{"id":"practice-1-2","name":"Cam Ward","position":"QB","team_abbreviation":"TEN"},{"id":"practice-1-3","name":"Dak Prescott","position":"QB","team_abbreviation":"DAL"},{"id":"practice-1-4","name":"Fernando Mendoza","position":"QB","team_abbreviation":"LV"},{"id":"practice-1-5","name":"Justin Herbert","position":"QB","team_abbreviation":"LAC"},{"id":"practice-1-6","name":"Patrick Mahomes","position":"QB","team_abbreviation":"KC"}]},{"group_number":2,"id":"practice-group-2","label":"QB","required_picks":1,"options":[{"id":"practice-2-1","name":"Baker Mayfield","position":"QB","team_abbreviation":"TB"},{"id":"practice-2-2","name":"Bryce Young","position":"QB","team_abbreviation":"CAR"},{"id":"practice-2-3","name":"Geno Smith","position":"QB","team_abbreviation":"NYJ"},{"id":"practice-2-4","name":"Malik Willis","position":"QB","team_abbreviation":"MIA"},{"id":"practice-2-5","name":"Shedeur Sanders","position":"QB","team_abbreviation":"CLE"},{"id":"practice-2-6","name":"Spencer Rattler","position":"QB","team_abbreviation":"NO"}]},{"group_number":3,"id":"practice-group-3","label":"RB","required_picks":1,"options":[{"id":"practice-3-1","name":"Ashton Jeanty","position":"RB","team_abbreviation":"LV"},{"id":"practice-3-2","name":"Bijan Robinson","position":"RB","team_abbreviation":"ATL"},{"id":"practice-3-3","name":"Christian McCaffrey","position":"RB","team_abbreviation":"SF"},{"id":"practice-3-4","name":"Chuba Hubbard","position":"RB","team_abbreviation":"CAR"},{"id":"practice-3-5","name":"Derrick Henry","position":"RB","team_abbreviation":"BAL"},{"id":"practice-3-6","name":"Kenneth Walker III","position":"RB","team_abbreviation":"KC"}]},{"group_number":4,"id":"practice-group-4","label":"RB","required_picks":1,"options":[{"id":"practice-4-1","name":"Bhayshul Tuten","position":"RB","team_abbreviation":"JAX"},{"id":"practice-4-2","name":"Javonte Williams","position":"RB","team_abbreviation":"DAL"},{"id":"practice-4-3","name":"Omarion Hampton","position":"RB","team_abbreviation":"LAC"},{"id":"practice-4-4","name":"Rhamondre Stevenson","position":"RB","team_abbreviation":"NE"},{"id":"practice-4-5","name":"Tony Pollard","position":"RB","team_abbreviation":"TEN"},{"id":"practice-4-6","name":"Travis Etienne Jr.","position":"RB","team_abbreviation":"NO"}]},{"group_number":5,"id":"practice-group-5","label":"RB","required_picks":1,"options":[{"id":"practice-5-1","name":"Alvin Kamara","position":"RB","team_abbreviation":"NO"},{"id":"practice-5-2","name":"Breece Hall","position":"RB","team_abbreviation":"NYJ"},{"id":"practice-5-3","name":"Jaylen Warren","position":"RB","team_abbreviation":"PIT"},{"id":"practice-5-4","name":"Rico Dowdle","position":"RB","team_abbreviation":"PIT"},{"id":"practice-5-5","name":"Sean Tucker","position":"RB","team_abbreviation":"TB"},{"id":"practice-5-6","name":"Tyler Allgeier","position":"RB","team_abbreviation":"ARI"}]},{"group_number":6,"id":"practice-group-6","label":"RB","required_picks":1,"options":[{"id":"practice-6-1","name":"Audric Estime","position":"RB","team_abbreviation":"NO"},{"id":"practice-6-2","name":"Bam Knight","position":"RB","team_abbreviation":"ARI"},{"id":"practice-6-3","name":"Braelon Allen","position":"RB","team_abbreviation":"NYJ"},{"id":"practice-6-4","name":"Brian Robinson Jr.","position":"RB","team_abbreviation":"ATL"},{"id":"practice-6-5","name":"Dylan Sampson","position":"RB","team_abbreviation":"CLE"},{"id":"practice-6-6","name":"Kaytron Allen","position":"RB","team_abbreviation":"MIA"}]},{"group_number":7,"id":"practice-group-7","label":"WR","required_picks":1,"options":[{"id":"practice-7-1","name":"CeeDee Lamb","position":"WR","team_abbreviation":"DAL"},{"id":"practice-7-2","name":"Chris Olave","position":"WR","team_abbreviation":"NO"},{"id":"practice-7-3","name":"George Pickens","position":"WR","team_abbreviation":"DAL"},{"id":"practice-7-4","name":"Ladd McConkey","position":"WR","team_abbreviation":"LAC"},{"id":"practice-7-5","name":"Tetairoa McMillan","position":"WR","team_abbreviation":"CAR"},{"id":"practice-7-6","name":"Zay Flowers","position":"WR","team_abbreviation":"BAL"}]},{"group_number":8,"id":"practice-group-8","label":"WR","required_picks":1,"options":[{"id":"practice-8-1","name":"DK Metcalf","position":"WR","team_abbreviation":"PIT"},{"id":"practice-8-2","name":"Emeka Egbuka","position":"WR","team_abbreviation":"TB"},{"id":"practice-8-3","name":"Garrett Wilson","position":"WR","team_abbreviation":"NYJ"},{"id":"practice-8-4","name":"Jakobi Meyers","position":"WR","team_abbreviation":"JAX"},{"id":"practice-8-5","name":"Parker Washington","position":"WR","team_abbreviation":"JAX"},{"id":"practice-8-6","name":"Rashee Rice","position":"WR","team_abbreviation":"KC"}]},{"group_number":9,"id":"practice-group-9","label":"WR","required_picks":1,"options":[{"id":"practice-9-1","name":"Caleb Douglas","position":"WR","team_abbreviation":"MIA"},{"id":"practice-9-2","name":"Elic Ayomanor","position":"WR","team_abbreviation":"TEN"},{"id":"practice-9-3","name":"Harrison Wallace III","position":"WR","team_abbreviation":"ARI"},{"id":"practice-9-4","name":"Jalen Coker","position":"WR","team_abbreviation":"CAR"},{"id":"practice-9-5","name":"Josh Downs","position":"WR","team_abbreviation":"KC"},{"id":"practice-9-6","name":"Tre Tucker","position":"WR","team_abbreviation":"LV"}]},{"group_number":10,"id":"practice-group-10","label":"WR","required_picks":1,"options":[{"id":"practice-10-1","name":"Brian Thomas Jr.","position":"WR","team_abbreviation":"JAX"},{"id":"practice-10-2","name":"Chris Godwin Jr.","position":"WR","team_abbreviation":"TB"},{"id":"practice-10-3","name":"Denzel Boston","position":"WR","team_abbreviation":"CLE"},{"id":"practice-10-4","name":"KC Concepcion","position":"WR","team_abbreviation":"CLE"},{"id":"practice-10-5","name":"Quentin Johnston","position":"WR","team_abbreviation":"LAC"},{"id":"practice-10-6","name":"Romeo Doubs","position":"WR","team_abbreviation":"NE"}]},{"group_number":11,"id":"practice-group-11","label":"TE","required_picks":1,"options":[{"id":"practice-11-1","name":"Brock Bowers","position":"TE","team_abbreviation":"LV"},{"id":"practice-11-2","name":"George Kittle","position":"TE","team_abbreviation":"SF"},{"id":"practice-11-3","name":"Harold Fannin Jr.","position":"TE","team_abbreviation":"CLE"},{"id":"practice-11-4","name":"Kyle Pitts Sr.","position":"TE","team_abbreviation":"ATL"},{"id":"practice-11-5","name":"Travis Kelce","position":"TE","team_abbreviation":"KC"},{"id":"practice-11-6","name":"Trey McBride","position":"TE","team_abbreviation":"ARI"}]},{"group_number":12,"id":"practice-group-12","label":"K","required_picks":1,"options":[{"id":"practice-12-1","name":"Brandon Aubrey","position":"K","team_abbreviation":"DAL"},{"id":"practice-12-2","name":"Cam Little","position":"K","team_abbreviation":"JAX"},{"id":"practice-12-3","name":"Cameron Dicker","position":"K","team_abbreviation":"LAC"},{"id":"practice-12-4","name":"Charlie Smyth","position":"K","team_abbreviation":"NO"},{"id":"practice-12-5","name":"Chase McLaughlin","position":"K","team_abbreviation":"TB"},{"id":"practice-12-6","name":"Jason Sanders","position":"K","team_abbreviation":"NYJ"},{"id":"practice-12-7","name":"Joey Slye","position":"K","team_abbreviation":"TEN"},{"id":"practice-12-8","name":"Matt Gay","position":"K","team_abbreviation":"LV"}]},{"group_number":13,"id":"practice-group-13","label":"NFC D/ST","required_picks":1,"options":[{"id":"practice-13-1","name":"Arizona Cardinals D/ST","position":"DST","team_abbreviation":"ARI"},{"id":"practice-13-2","name":"Atlanta Falcons D/ST","position":"DST","team_abbreviation":"ATL"},{"id":"practice-13-3","name":"Carolina Panthers D/ST","position":"DST","team_abbreviation":"CAR"},{"id":"practice-13-4","name":"Dallas Cowboys D/ST","position":"DST","team_abbreviation":"DAL"},{"id":"practice-13-5","name":"New Orleans Saints D/ST","position":"DST","team_abbreviation":"NO"},{"id":"practice-13-6","name":"San Francisco 49ers D/ST","position":"DST","team_abbreviation":"SF"},{"id":"practice-13-7","name":"Tampa Bay Buccaneers D/ST","position":"DST","team_abbreviation":"TB"}]},{"group_number":14,"id":"practice-group-14","label":"AFC D/ST","required_picks":1,"options":[{"id":"practice-14-1","name":"Baltimore Ravens D/ST","position":"DST","team_abbreviation":"BAL"},{"id":"practice-14-2","name":"Cleveland Browns D/ST","position":"DST","team_abbreviation":"CLE"},{"id":"practice-14-3","name":"Jacksonville Jaguars D/ST","position":"DST","team_abbreviation":"JAX"},{"id":"practice-14-4","name":"Kansas City Chiefs D/ST","position":"DST","team_abbreviation":"KC"},{"id":"practice-14-5","name":"Las Vegas Raiders D/ST","position":"DST","team_abbreviation":"LV"},{"id":"practice-14-6","name":"Los Angeles Chargers D/ST","position":"DST","team_abbreviation":"LAC"},{"id":"practice-14-7","name":"Miami Dolphins D/ST","position":"DST","team_abbreviation":"MIA"},{"id":"practice-14-8","name":"New England Patriots D/ST","position":"DST","team_abbreviation":"NE"},{"id":"practice-14-9","name":"New York Jets D/ST","position":"DST","team_abbreviation":"NYJ"},{"id":"practice-14-10","name":"Pittsburgh Steelers D/ST","position":"DST","team_abbreviation":"PIT"},{"id":"practice-14-11","name":"Tennessee Titans D/ST","position":"DST","team_abbreviation":"TEN"}]}],"bonus_questions":[{"id":"practice-bonus","prompt":"Jacksonville at Dallas — Predict the combined final score. Within 7 points earns 5 bonus points."}]};}
+const $=id=>document.getElementById(id);let current=null,generation=0,pending=null,busy=false,widget=null,token="";
+const status=s=>$('status').textContent=s;
+async function rpc(name,args={}){const r=await fetch(`${config.url}/rest/v1/rpc/${name}`,{method:'POST',headers:{apikey:config.key,'Content-Type':'application/json'},body:JSON.stringify(args),cache:'no-store'});if(!r.ok)throw Error('Competition information unavailable');return r.json()}
+function el(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}
+function option(value,label){const e=el('option',label);e.value=value;return e}
+function progress(){const n=[...$('groups').querySelectorAll('select')].filter(x=>x.value).length;$('progress').textContent=`${n} of 14 selections completed`}
+function render(data){
+ if(Array.isArray(data?.groups)){
+  data.groups=data.groups.map(g=>({...g,group_number:g.group_number??g.number})).sort((a,b)=>a.group_number-b.group_number);
+  if(data.groups.some((g,i)=>g.group_number!==i+1))throw Error('Check the weekly group numbers with the organizer.');
+ }
+if(!data||!Array.isArray(data.groups)||data.groups.length!==14||data.groups.some(g=>g.required_picks!==1||!g.options?.length)||data.bonus_questions?.length!==1)throw Error('This competition is not ready for entry');current=data;
+ $('identity').hidden=$('name').disabled=$('email').disabled=!!data.practice;
+ $('send').textContent=data.practice?'Create practice receipt':'Submit entry';
+ $('receipt').querySelector('h2').textContent=data.practice?'Practice receipt · No entry submitted':'Entry received';
+ $('heading').textContent=data.name||'Weekly entry';$('deadline').textContent=data.deadline_at?'Deadline: '+new Date(data.deadline_at).toLocaleString('en-US',{timeZone:'America/New_York',timeZoneName:'short'}):'';$('groups').replaceChildren();$('bonus').replaceChildren();for(const g of [...data.groups].sort((a,b)=>a.group_number-b.group_number)){const f=el('fieldset');f.append(el('legend',`Group ${g.group_number??g.number} — ${g.label}`));const s=el('select');s.required=true;s.dataset.group=g.id;s.setAttribute('aria-label',`Group ${g.group_number??g.number} selection`);s.append(option('','Choose one'));for(const o of g.options)s.append(option(o.id,[o.name,o.position,o.team_abbreviation].filter(Boolean).join(' · ')));s.addEventListener('change',progress);f.append(s);$('groups').append(f)}const b=data.bonus_questions[0];const l=el('label',b.prompt);l.htmlFor='prediction';const input=el('input');Object.assign(input,{id:'prediction',type:'number',min:'0',max:'999',step:'1',required:true});$('bonus').append(l,input);progress();$('entry').hidden=false}
+$('week').addEventListener('change',async()=>{const n=++generation;current=null;pending=null;clearDetails();resetChallenge();$('receipt').hidden=true;$('entry').hidden=true;$('review').hidden=true;if(!$('week').value){status('');return}if($('week').value==='practice'){render(sampleWeek());status('Choose one option in each group. No name or email needed.');return}status('Loading competition…');try{const d=await rpc('get_open_entry_form',{p_week_id:$('week').value});if(n!==generation)return;render(d);status('')}catch(e){if(n===generation)status(e.message)}});
+$('entry').addEventListener('submit',e=>{e.preventDefault();if(!current||!$('entry').reportValidity())return;if(!current.practice&&!$('name').value.trim()){status('Enter a participant name.');$('name').focus();return}status('');const d=el('dl');const add=(k,v)=>d.append(el('dt',k),el('dd',v));if(!current.practice){add('Name',$('name').value.trim());add('Email',$('email').value.trim())}for(const s of $('groups').querySelectorAll('select'))add(s.getAttribute('aria-label'),s.selectedOptions[0].textContent);add('Bonus prediction',$('prediction').value);pending={week:$('week').value,name:$('name').value.trim(),email:$('email').value.trim(),options:[...$('groups').querySelectorAll('select')].map(s=>s.value),bonus:{[current.bonus_questions[0].id]:Number($('prediction').value)}};$('summary').replaceChildren(d);prepareChallenge();$('entry').hidden=true;$('review').hidden=false;$('review').scrollIntoView()});$('back').onclick=()=>{pending=null;resetChallenge();$('review').hidden=true;$('entry').hidden=false};
+(async()=>{try{const weeks=await rpc('get_open_contests');const w=weeks.find(w=>w.week_id==='30264a9b-51ba-4dbd-ac0d-ef941172b251');if(w){$('week').append(option(w.week_id,`${w.season} · ${w.name}`));$('week').value=w.week_id;$('week').dispatchEvent(new Event('change'))}else status('Week 16 entries are closed.')}catch(e){status('The entry sheet is temporarily unavailable. Please try again shortly.')}})();
+
+$('practice').onclick=()=>{
+ if(busy)return;
+ if($('week').value==='practice'&&!$('receipt').hidden)$('finish').click();
+ if($('week').value!=='practice'){
+  $('week').value='practice';$('week').dispatchEvent(new Event('change'));
+ }
+ ($('review').hidden?$('entry'):$('review')).scrollIntoView();
+};
+const enabled=()=>config.submissionEnabled===true&&config.endpoint===config.url+'/functions/v1/ob-weekly-entry'&&config.url.startsWith('https://')&&!!config.turnstileSiteKey;
+function resetChallenge(){token='';$('send').disabled=true;if(widget!==null&&window.turnstile){window.turnstile.remove(widget);widget=null;}$('challenge').replaceChildren();}
+let loading;
+async function prepareChallenge(){
+ resetChallenge();
+ const message=$('submitStatus'),snapshot=pending;
+ if(current?.practice){$('send').disabled=false;message.textContent='Practice only. Nothing will be sent.';return}
+ if(!enabled()){message.textContent='Submission is disabled in this development version.';return}
+ message.textContent='Loading verification…';
+ const fail=()=>{
+  if(snapshot!==pending)return;
+  token='';$('send').disabled=true;
+  message.textContent='Verification unavailable. Edit your selections and review again to retry.';
+ };
+ try{
+  if(!window.turnstile){
+   loading??=new Promise((resolve,reject)=>{
+    const script=el('script');
+    script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.onload=resolve;script.onerror=()=>{script.remove();loading=null;reject()};
+    document.head.append(script);
+   });
+   await loading;
+  }
+  if(snapshot!==pending)return;
+  message.textContent='Complete verification to submit.';
+  widget=window.turnstile.render('#challenge',{
+   sitekey:config.turnstileSiteKey,action:'entry',size:'flexible',
+   callback:t=>{if(snapshot!==pending)return;token=t;$('send').disabled=busy;message.textContent='Verification passed.'},
+   'expired-callback':fail,'error-callback':fail
+  });
+ }catch{fail()}
+}
+if(enabled())document.querySelector('.notice').textContent='One entry per email address each week. Review all 14 picks and your bonus before submitting.';
+function clearDetails(){
+ $('entry').reset();
+ $('summary').replaceChildren();
+ $('confirmation').textContent='';
+ $('accepted').replaceChildren();
+ $('submitStatus').textContent='';
+}
+function receipt(snapshot,id){
+ const details=el('dl');
+ const add=(label,value)=>details.append(el('dt',label),el('dd',value));
+ add('Competition',$('week').selectedOptions[0].textContent);
+ add('Participant',snapshot.name);
+ for(const group of [...current.groups].sort((a,b)=>a.group_number-b.group_number)){
+  const choice=group.options.find(o=>snapshot.options.includes(o.id));
+  add('Group '+group.group_number,[choice.name,choice.position,choice.team_abbreviation].filter(Boolean).join(' · '));
+ }
+ add(current.bonus_questions[0].prompt,Object.values(snapshot.bonus)[0]);
+ clearDetails();
+ $('confirmation').textContent=id;
+ $('accepted').append(details);
+ $('review').hidden=true;
+ $('receipt').hidden=false;
+ $('receipt').scrollIntoView();
+}
+$('print').onclick=()=>window.print();
+$('finish').onclick=()=>{
+ $('week').dispatchEvent(new Event('change'));
+ $('week').focus();
+};
+$('send').onclick=async()=>{
+ if(current?.practice&&pending?.week==='practice'){
+  receipt({...pending,name:'Practice participant'},'PRACTICE ONLY');pending=null;$('send').disabled=true;return;
+ }
+ if(!enabled()||!pending||!token||busy)return;
+ const snapshot=pending;
+ busy=true;
+ $('send').disabled=$('back').disabled=$('week').disabled=true;
+ $('submitStatus').textContent='Submitting…';
+ let message='Confirmation unavailable. Check with the organizer before trying again.';
+ try{
+  const r=await fetch(config.endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
+   credentials:'omit',redirect:'error',signal:AbortSignal.timeout(20000),body:JSON.stringify({...snapshot,token})});
+  if(r.status===409)message='Entry not accepted. Check the competition and whether you already entered this week. Contact the organizer if unsure.';
+  if(r.status===429)message='Verification failed or too many attempts. Wait before trying again.';
+  if(r.status!==201)return;
+  const data=await r.json();
+  if(typeof data.confirmation!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(data.confirmation))return;
+  receipt(snapshot,data.confirmation);
+  pending=null;
+ }catch{
+  // A lost response may follow a successful write. Never replay automatically.
+ }finally{
+  if(pending)$('submitStatus').textContent=message;
+  resetChallenge();
+  busy=false;
+  $('back').disabled=$('week').disabled=false;
+ }
+};
+</script></body></html>
